@@ -3,7 +3,7 @@
 # 低 MSRV=1.77 已统一收敛至模板 rust-pilot-msrv（自动预切 1.77 工具链），保留 supply-chain、resiliencx-prod-live 与 subrepo-evidence-gate。
 include:
   - project: "xhyperium/workspace"
-    ref: "9e10a19095b738ac034e8f16c452f65c5920b7f1"
+    ref: "754fbeed8eeca695ca4b7f8a689c2d8b0afaea96"
     file:
       - "/.gitlab/ci/templates/governance.yml"
       - "/.gitlab/ci/templates/rust-v2.1.yml"
