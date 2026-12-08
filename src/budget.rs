@@ -14,6 +14,10 @@ pub fn budget_exhausted_error() -> ResiliencxError {
 }
 
 /// 若预算已耗尽则返回错误。
+///
+/// # Errors
+///
+/// 当重试预算剩余令牌为 0 时返回 [`budget_exhausted_error`]。
 pub fn ensure_budget(budget: &RetryBudget) -> ResiliencxResult<()> {
     if budget.is_exhausted() {
         Err(budget_exhausted_error())
@@ -77,7 +81,10 @@ impl RetryBudget {
     /// 剩余令牌。
     #[must_use]
     pub fn remaining(&self) -> u32 {
-        *self.remaining.lock().unwrap_or_else(|p| p.into_inner())
+        *self
+            .remaining
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// 是否已耗尽。
@@ -88,7 +95,10 @@ impl RetryBudget {
 
     /// 尝试消耗 1 个令牌；成功 `true`，耗尽 `false`。
     pub fn try_consume(&self) -> bool {
-        let mut g = self.remaining.lock().unwrap_or_else(|p| p.into_inner());
+        let mut g = self
+            .remaining
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *g == 0 {
             return false;
         }
@@ -110,7 +120,10 @@ impl RetryBudget {
 
     /// 退还 1 个令牌（不超过 capacity）。
     pub fn refund(&self) {
-        let mut g = self.remaining.lock().unwrap_or_else(|p| p.into_inner());
+        let mut g = self
+            .remaining
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if *g >= self.capacity {
             return;
         }
@@ -119,7 +132,10 @@ impl RetryBudget {
 
     /// 重置为满额。
     pub fn reset(&self) {
-        let mut g = self.remaining.lock().unwrap_or_else(|p| p.into_inner());
+        let mut g = self
+            .remaining
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         *g = self.capacity;
     }
 }
@@ -128,6 +144,10 @@ impl RetryBudget {
 ///
 /// 本兼容入口不接收、也不校验 [`crate::RetrySafety`]。新的生产 adapter 接线必须使用
 /// [`call_with_retry_budget_safe`]。
+///
+/// # Errors
+///
+/// 当 `max_attempts == 0`、重试预算耗尽或操作 `f` 返回最终错误时返回 [`ResiliencxError`]。
 pub fn call_with_retry_budget<F, T>(
     budget: &RetryBudget,
     max_attempts: u32,
@@ -173,6 +193,10 @@ fn validate_adapter_safety(max_attempts: u32, safety: crate::RetrySafety) -> Res
 ///
 /// 在首次调用 `f` 前校验 [`crate::RetrySafety`]；预算消费与 attempt 观测语义和
 /// [`crate::retry_fn_safe`] 一致。多次尝试的不安全副作用会在闭包执行前返回 `Invalid`。
+///
+/// # Errors
+///
+/// 当 `max_attempts == 0`、安全策略校验未通过、重试预算耗尽或操作 `f` 失败时返回 [`ResiliencxError`]。
 pub fn call_with_retry_budget_safe<F, T>(
     budget: &RetryBudget,
     max_attempts: u32,
@@ -193,6 +217,10 @@ where
 /// 本兼容入口不接收、也不校验 [`crate::RetrySafety`]。它只保证：零次尝试在首次 future 前返回
 /// `Invalid`；每次 retry 前消费预算；预算耗尽返回 [`budget_exhausted_error`]；`record_retry`
 /// 记录刚失败的 attempt（从 1 起）。新生产接线必须使用 [`call_with_retry_budget_async_safe`]。
+///
+/// # Errors
+///
+/// 当 `max_attempts == 0`、重试预算耗尽或操作 `f` 返回最终错误时返回 [`ResiliencxError`]。
 pub async fn call_with_retry_budget_async<F, Fut, T>(
     budget: &RetryBudget,
     max_attempts: u32,
@@ -226,6 +254,10 @@ where
 ///
 /// 在构造首次 operation future 前校验 [`crate::RetrySafety`]，再委托
 /// [`call_with_retry_budget_async`] 执行统一的预算、错误与 attempt 语义。
+///
+/// # Errors
+///
+/// 当 `max_attempts == 0`、安全策略校验未通过、重试预算耗尽或操作 `f` 失败时返回 [`ResiliencxError`]。
 pub async fn call_with_retry_budget_async_safe<F, Fut, T>(
     budget: &RetryBudget,
     max_attempts: u32,

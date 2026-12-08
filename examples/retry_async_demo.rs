@@ -2,7 +2,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::print_stdout // 示例程序需向标准输出打印演示结果
 )]
 //! async 重试：使用 [`retry_async`] + 非阻塞 wait。
 //!

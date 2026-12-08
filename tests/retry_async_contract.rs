@@ -77,7 +77,7 @@ async fn retry_async_non_retryable_stops_immediately() {
     .await
     .expect_err("invalid");
     assert_eq!(err.kind(), ErrorKind::Invalid);
-    assert!(wait.delays().is_empty());
+    assert_eq!(wait.delays(), Vec::<u64>::new());
 }
 
 #[tokio::test]

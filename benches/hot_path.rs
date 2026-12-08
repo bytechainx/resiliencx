@@ -2,9 +2,10 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::print_stdout // 基准测试需向标准输出打印耗时统计
 )]
-//! resiliencx 热路径：retry_fn + RateLimiter。
+//! resiliencx 热路径：`retry_fn` + `RateLimiter`。
 use std::hint::black_box;
 use std::time::Instant;
 

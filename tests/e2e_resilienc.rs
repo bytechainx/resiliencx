@@ -2,7 +2,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::missing_assert_message // E2E 分阶段测试辅助函数中的断言由阶段上下文提供语义
 )]
 //! E2E（resiliencx）：端到端执行**全部**公开接口，不依赖外部真服务。
 //!
@@ -182,7 +183,7 @@ mod cover {
     }
 
     /// 登记一次真实执行。清单外的 `(类别, id)` 立即 panic，防止调用点与清单漂移。
-    pub fn hit(kind: &'static str, id: &'static str) {
+    pub(super) fn hit(kind: &'static str, id: &'static str) {
         assert!(
             super::E2E_MANIFEST
                 .iter()
@@ -193,7 +194,7 @@ mod cover {
     }
 
     /// 已登记的执行集合（收尾断言用）。
-    pub fn executed() -> BTreeSet<(&'static str, &'static str)> {
+    pub(super) fn executed() -> BTreeSet<(&'static str, &'static str)> {
         log().lock().expect("覆盖登记表锁中毒").clone()
     }
 }
@@ -358,11 +359,11 @@ fn phase_config() {
     hit("variant", "RetrySafety::UnsafeSideEffect");
     hit("fn", "RetrySafety::validate");
 
-    let _backoff_variant: Backoff = Backoff::Constant;
+    let backoff_variant: Backoff = Backoff::Constant;
     let fixed = RetryConfig::fixed(3, 5);
     assert_eq!(fixed.max_attempts, 3);
     assert_eq!(fixed.base_delay_ms, 5);
-    assert!(matches!(fixed.backoff, Backoff::Constant));
+    assert_eq!(fixed.backoff, backoff_variant);
     assert_eq!(fixed.jitter_bps, 0, "fixed 构造不得引入抖动");
 
     let exponential = RetryConfig {
@@ -472,7 +473,7 @@ fn phase_budget() {
         budget_exhausted_error().kind(),
         "耗尽错误必须与标准耗尽错误同分类"
     );
-    assert!(!budget_exhausted_error().to_string().is_empty());
+    assert_ne!(budget_exhausted_error().to_string(), "");
 
     budget.refund();
     assert_eq!(budget.remaining(), 1, "退还必须返还一个额度");
@@ -693,7 +694,8 @@ fn phase_retry_sync() {
         .expect("首次成功必须返回");
     assert_eq!(attempts, 1);
 
-    let _thread_wait: &dyn Wait = &ThreadSleepWait;
+    let thread_wait: &dyn Wait = &ThreadSleepWait;
+    thread_wait.wait_ms(0);
     let recording = RecordingWait::new();
     let mut attempts = 0u32;
     let mut twice = || -> ResiliencxResult<RetryValue> {
@@ -772,7 +774,7 @@ fn phase_retry_sync() {
     );
 }
 
-/// 异步重试域：四个 async 入口 + budget 异步入口 + AsyncWait 真实等待。
+/// 异步重试域：四个 async 入口 + budget 异步入口 + `AsyncWait` 真实等待。
 async fn phase_retry_async() {
     hit("type", "AsyncWait");
     hit("fn", "AsyncWait::wait_ms");
@@ -785,10 +787,10 @@ async fn phase_retry_async() {
     let instr = NoopInstrumentation;
     let config = RetryConfig::fixed(3, 5);
     let wait = RecordingWait::new();
-    let _async_wait: &dyn AsyncWait = &wait;
+    let async_wait: &dyn AsyncWait = &wait;
 
     let mut attempts = 0u32;
-    let value = retry_async(&config, &instr, "e2e.op", &wait, || {
+    let value = retry_async(&config, &instr, "e2e.op", async_wait, || {
         attempts += 1;
         let current = attempts;
         async move {

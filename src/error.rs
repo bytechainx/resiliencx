@@ -217,9 +217,10 @@ impl fmt::Debug for ResiliencxError {
 
 impl std::error::Error for ResiliencxError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        self.source
-            .as_ref()
-            .map(|e| e.as_ref() as &(dyn std::error::Error + 'static))
+        self.source.as_deref().map(|err| {
+            let source: &(dyn std::error::Error + 'static) = err;
+            source
+        })
     }
 }
 
@@ -251,8 +252,8 @@ mod tests {
         ];
         for (error, expected) in cases {
             assert_eq!(error.kind(), expected);
-            assert!(!error.context().is_empty());
-            assert!(!error.to_string().is_empty());
+            assert_ne!(error.context(), "");
+            assert_ne!(error.to_string(), "");
         }
     }
 

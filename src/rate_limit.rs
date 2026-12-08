@@ -27,6 +27,10 @@ pub struct RateLimiter {
 
 impl RateLimiter {
     /// 构造满桶实例；`capacity == 0` → Invalid。
+    ///
+    /// # Errors
+    ///
+    /// 当 `config.capacity == 0` 时返回 [`ResiliencxError::invalid`]。
     pub fn new(config: RateLimitConfig) -> ResiliencxResult<Self> {
         if config.capacity == 0 {
             return Err(ResiliencxError::invalid("限流器 capacity 必须大于或等于 1"));
@@ -53,6 +57,10 @@ impl RateLimiter {
     ///
     /// - `n == 0`：成功、不改动
     /// - 令牌不足：`Unavailable`
+    ///
+    /// # Errors
+    ///
+    /// 当桶内可用令牌少于 `n` 时返回 [`ResiliencxError::unavailable`]。
     pub fn try_acquire(&mut self, n: u32) -> ResiliencxResult<()> {
         if n == 0 {
             return Ok(());

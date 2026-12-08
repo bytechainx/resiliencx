@@ -7,7 +7,7 @@
 //! | Unchecked 兼容面 | [`RetryConfig`] / [`retry_fn`] / [`retry_async`] / [`call_with_retry_budget`] / [`call_with_retry_budget_async`] | 不校验副作用安全性 |
 //! | 预算 | [`RetryBudget`] | 令牌式重试上限；安全入口耗尽统一错误 |
 //! | deadline | `retry_async_with_deadline`（feature `tokio`） | 整次 async retry；cooperative cancellation |
-//! | 熔断 | [`CircuitBreaker`] | 三态；**无墙钟**（拒绝计数推进 HalfOpen） |
+//! | 熔断 | [`CircuitBreaker`] | 三态；**无墙钟**（拒绝计数推进 `HalfOpen`） |
 //! | 限流 | [`RateLimiter`] | 令牌桶；**无墙钟**（显式 [`RateLimiter::refill`]） |
 //! | 舱壁 | [`Bulkhead`] | 并发上限；满载立即拒绝；RAII 许可 |
 //! | 错误分类 | [`ErrorKind`] / [`ResiliencxError`] | 语义分类决定「值不值得重试」 |

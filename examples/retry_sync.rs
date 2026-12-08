@@ -2,7 +2,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    clippy::unreachable
+    clippy::unreachable,
+    clippy::print_stdout // 示例程序需向标准输出打印演示结果
 )]
 //! 同步重试最小路径：可注入 Wait，避免 async 路径误用默认 `ThreadSleepWait` 阻塞线程。
 //!
@@ -42,6 +43,6 @@ fn main() {
     .expect("retry should succeed on 3rd attempt");
 
     let attempts: u32 = retry_downcast(boxed).expect("type");
-    assert_eq!(attempts, 3);
+    assert_eq!(attempts, 3, "第 3 次尝试应成功");
     println!("retry_sync_ok attempts={attempts} wait=NoWait");
 }

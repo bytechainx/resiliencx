@@ -73,7 +73,7 @@ fn retry_succeeds_after_failures() {
     let instr = MockInstr::new();
     let cfg = RetryConfig::fixed(3, 0);
     let counter = Arc::new(Mutex::new(0u32));
-    let c = counter.clone();
+    let c = Arc::clone(&counter);
     let mut op = move || {
         let mut g = c.lock().expect("counter");
         *g += 1;
@@ -106,7 +106,7 @@ fn non_retryable_errors_are_not_retried() {
     let instr = MockInstr::new();
     let cfg = RetryConfig::fixed(5, 0);
     let counter = Arc::new(Mutex::new(0u32));
-    let c = counter.clone();
+    let c = Arc::clone(&counter);
     let mut op = move || {
         *c.lock().expect("counter") += 1;
         Err(ResiliencxError::invalid("bad input"))
@@ -145,19 +145,17 @@ fn retry_config_and_noop_derive_surface() {
     let _dbg = format!("{a:?}");
     let n = NoopInstrumentation;
     let n2 = n;
-    let _n3 = n2;
-    let _nd = format!("{n:?}");
+    let _nd = format!("{n2:?}");
 }
 
-/// 覆盖 `base_delay_ms > 0` 的默认 ThreadSleep 分支（短延迟；非生产 async wait 合同）。
+/// 覆盖 `base_delay_ms > 0` 的默认 `ThreadSleep` 分支（短延迟；非生产 async wait 合同）。
 #[test]
 fn retry_with_base_delay_sleeps_before_retry() {
     let instr = MockInstr::new();
     let cfg = RetryConfig::fixed(2, 1);
     let counter = Arc::new(Mutex::new(0u32));
-    let c = counter.clone();
     let mut op = move || {
-        let mut g = c.lock().expect("counter");
+        let mut g = counter.lock().expect("counter");
         *g += 1;
         if *g < 2 {
             Err(ResiliencxError::transient("once"))
@@ -189,9 +187,8 @@ fn retry_with_wait_records_exponential_delays() {
 
     let wait = RecordingWait::new();
     let hits = Arc::new(Mutex::new(0u32));
-    let h = hits.clone();
     let mut op = move || {
-        let mut g = h.lock().expect("h");
+        let mut g = hits.lock().expect("h");
         *g += 1;
         if *g < 4 {
             Err(ResiliencxError::transient("t"))

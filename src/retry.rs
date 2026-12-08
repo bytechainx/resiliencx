@@ -52,6 +52,10 @@ pub enum RetrySafety {
 
 impl RetrySafety {
     /// 校验该安全声明能否用于给定重试配置。
+    ///
+    /// # Errors
+    ///
+    /// 当 `config.max_attempts > 1` 且当前声明为 [`RetrySafety::UnsafeSideEffect`] 时返回 [`ResiliencxError::invalid`]。
     pub fn validate(self, config: &RetryConfig) -> ResiliencxResult<()> {
         if config.max_attempts > 1 && self == Self::UnsafeSideEffect {
             return Err(ResiliencxError::invalid("不安全副作用禁止配置多次尝试"));
@@ -166,6 +170,10 @@ pub type RetryValue = Box<dyn Any + Send>;
 ///
 /// 见 [`retry_fn_with_wait`]。本兼容入口不校验 [`RetrySafety`]；新生产接线使用
 /// [`retry_fn_safe`]。
+///
+/// # Errors
+///
+/// 当 `config.max_attempts == 0`、遇到不可重试错误或重试次数耗尽时返回 [`ResiliencxError`]。
 pub fn retry_fn(
     config: &RetryConfig,
     instrumentation: &dyn Instrumentation,
@@ -184,6 +192,10 @@ pub fn retry_fn(
 /// - `max_attempts == 0` → [`ResiliencxError::invalid`]。
 ///
 /// 本兼容入口不校验 [`RetrySafety`]；新生产接线使用 [`retry_fn_safe`]。
+///
+/// # Errors
+///
+/// 当 `config.max_attempts == 0`、遇到不可重试错误或重试次数耗尽时返回 [`ResiliencxError`]。
 pub fn retry_fn_with_wait(
     config: &RetryConfig,
     instrumentation: &dyn Instrumentation,
@@ -199,6 +211,10 @@ pub fn retry_fn_with_wait(
 /// 在即将发起第 N 次重试（非首次）前 `try_consume`；预算耗尽返回 budget 错误。
 /// 本兼容入口不校验 [`RetrySafety`]；generic Adapter 使用
 /// [`crate::call_with_retry_budget_safe`]，装箱路径使用 [`retry_fn_safe`]。
+///
+/// # Errors
+///
+/// 当 `config.max_attempts == 0`、重试预算耗尽、遇到不可重试错误或重试次数耗尽时返回 [`ResiliencxError`]。
 pub fn retry_fn_with_budget(
     config: &RetryConfig,
     instrumentation: &dyn Instrumentation,
@@ -219,6 +235,10 @@ pub fn retry_fn_with_budget(
 /// 完整：Wait + 可选预算（unchecked compatibility）。
 ///
 /// 本兼容入口不校验 [`RetrySafety`]；新生产接线使用 [`retry_fn_safe`]。
+///
+/// # Errors
+///
+/// 当 `config.max_attempts == 0`、重试预算耗尽、遇到不可重试错误或重试次数耗尽时返回 [`ResiliencxError`]。
 pub fn retry_fn_with_wait_budget(
     config: &RetryConfig,
     instrumentation: &dyn Instrumentation,
@@ -258,7 +278,7 @@ fn retry_fn_with_wait_budget_inner(
                     let delay = retry_delay_ms_with_seed(config, attempt, jitter_seed);
                     // 如果错误携带 retry_after 提示，用其覆盖计算出的退避延迟（仍受 max_delay 上限约束）
                     let effective_delay = if let Some(hint) = retry_after_hint {
-                        let hint_ms = hint.as_millis() as u64;
+                        let hint_ms = u64::try_from(hint.as_millis()).unwrap_or(u64::MAX);
                         if let Some(max) = retry_max_delay_ms(config) {
                             hint_ms.min(max)
                         } else {
@@ -286,6 +306,10 @@ fn retry_fn_with_wait_budget_inner(
 /// 本函数在首次调用前返回 [`ResiliencxError::invalid`]。低层 [`retry_fn`]、[`retry_fn_with_wait`]
 /// 和 [`retry_fn_with_wait_budget`] 为兼容保留，不执行此策略校验。`jitter_seed` 由调用方
 /// 为不同实例或请求注入，使 jitter 序列去相关。
+///
+/// # Errors
+///
+/// 当安全策略校验失败、`max_attempts == 0`、重试预算耗尽或操作失败时返回 [`ResiliencxError`]。
 pub fn retry_fn_safe(
     context: RetryContext<'_>,
     wait: &dyn Wait,
@@ -310,6 +334,10 @@ pub fn retry_fn_safe(
 /// 本兼容入口不校验 [`RetrySafety`]，不得直接描述为生产安全路径。已在更高层完成 safety
 /// 验证的兼容组合可注入 [`AsyncWait`]；新生产接线使用 [`retry_async_safe`]。在 async 任务内
 /// 不得调用 [`retry_fn`]，因为其默认 [`ThreadSleepWait`] 会阻塞 runtime 线程。
+///
+/// # Errors
+///
+/// 当 `config.max_attempts == 0`、遇到不可重试错误或重试次数耗尽时返回 [`ResiliencxError`]。
 pub async fn retry_async<F, Fut>(
     config: &RetryConfig,
     instrumentation: &dyn Instrumentation,
@@ -330,6 +358,10 @@ where
 /// [`crate::budget_exhausted_error`]，不会泄漏前一次瞬态错误。
 /// 本兼容入口不校验 [`RetrySafety`]；generic Adapter 使用
 /// [`crate::call_with_retry_budget_async_safe`]，装箱路径使用 [`retry_async_safe`]。
+///
+/// # Errors
+///
+/// 当 `config.max_attempts == 0`、重试预算耗尽、遇到不可重试错误或重试次数耗尽时返回 [`ResiliencxError`]。
 pub async fn retry_async_with_budget<F, Fut>(
     config: &RetryConfig,
     instrumentation: &dyn Instrumentation,
@@ -351,6 +383,10 @@ where
 /// 本函数在创建首次操作 future 前返回 [`ResiliencxError::invalid`]。低层 [`retry_async`] 与
 /// [`retry_async_with_budget`] 为兼容保留，不执行此策略校验。`jitter_seed` 由调用方
 /// 为不同实例或请求注入，使 jitter 序列去相关。
+///
+/// # Errors
+///
+/// 当安全策略校验失败、`max_attempts == 0`、重试预算耗尽或操作失败时返回 [`ResiliencxError`]。
 pub async fn retry_async_safe<F, Fut>(
     context: RetryContext<'_>,
     wait: &dyn AsyncWait,
@@ -378,6 +414,10 @@ where
 /// deadline 覆盖所有尝试与退避等待；超时统一映射为 [`ResiliencxError::deadline_exceeded`]。
 /// Tokio 通过丢弃 future 实施 cooperative cancellation：尚未完成的 future 会停止被轮询，
 /// 但本函数**不保证撤销**已经发生的外部副作用，操作自行派生的后台任务也可能继续运行。
+///
+/// # Errors
+///
+/// 当安全策略校验失败、整次重试超出 `deadline`、预算耗尽或操作失败时返回 [`ResiliencxError`]。
 #[cfg(feature = "tokio")]
 pub async fn retry_async_with_deadline<F, Fut>(
     context: RetryContext<'_>,
@@ -443,7 +483,7 @@ where
                     let delay = retry_delay_ms_with_seed(config, attempt, jitter_seed);
                     // 如果错误携带 retry_after 提示，用其覆盖计算出的退避延迟（仍受 max_delay 上限约束）
                     let effective_delay = if let Some(hint) = retry_after_hint {
-                        let hint_ms = hint.as_millis() as u64;
+                        let hint_ms = u64::try_from(hint.as_millis()).unwrap_or(u64::MAX);
                         if let Some(max) = retry_max_delay_ms(config) {
                             hint_ms.min(max)
                         } else {
@@ -476,6 +516,10 @@ pub fn retry_ok<T: Any + Send>(value: T) -> RetryValue {
 }
 
 /// 将 [`RetryValue`] downcast 为 `T`；类型不匹配时返回 `Invalid`。
+///
+/// # Errors
+///
+/// 当 `value` 的实际动态类型不是 `T` 时返回 [`ResiliencxError::invalid`]。
 pub fn retry_downcast<T: Any>(value: RetryValue) -> ResiliencxResult<T> {
     match value.downcast::<T>() {
         Ok(b) => Ok(*b),

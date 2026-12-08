@@ -2,8 +2,8 @@
 //!
 //! 状态机：
 //! - **Closed**：正常执行；连续失败达 `failure_threshold` → Open，并 `record_circuit_open`
-//! - **Open**：直接拒绝（`Unavailable`）；拒绝次数达 `open_to_half_open_after_rejects` → HalfOpen
-//! - **HalfOpen**：试探调用；连续成功达 `success_threshold` → Closed + `record_circuit_close`；
+//! - **Open**：直接拒绝（`Unavailable`）；拒绝次数达 `open_to_half_open_after_rejects` → `HalfOpen`
+//! - **`HalfOpen`**：试探调用；连续成功达 `success_threshold` → Closed + `record_circuit_close`；
 //!   任一次失败 → Open + `record_circuit_open`
 
 use crate::error::{ResiliencxError, ResiliencxResult};
@@ -26,9 +26,9 @@ pub enum CircuitState {
 pub struct CircuitConfig {
     /// Closed 下连续失败次数达到后跳闸。
     pub failure_threshold: u32,
-    /// HalfOpen 下连续成功次数达到后闭合。
+    /// `HalfOpen` 下连续成功次数达到后闭合。
     pub success_threshold: u32,
-    /// Open 下累计拒绝次数达到后进入 HalfOpen。
+    /// Open 下累计拒绝次数达到后进入 `HalfOpen`。
     pub open_to_half_open_after_rejects: u32,
 }
 
@@ -54,6 +54,10 @@ pub struct CircuitBreaker {
 
 impl CircuitBreaker {
     /// 校验配置并构造 Closed 状态实例。
+    ///
+    /// # Errors
+    ///
+    /// 当任意阈值配置为 0 时返回 [`ResiliencxError::invalid`]。
     pub fn new(config: CircuitConfig) -> ResiliencxResult<Self> {
         if config.failure_threshold == 0
             || config.success_threshold == 0
@@ -87,6 +91,10 @@ impl CircuitBreaker {
     /// 经熔断保护执行 `f`。
     ///
     /// Open 时不调用 `f`，返回 `ResiliencxError::unavailable("熔断器已打开")`。
+    ///
+    /// # Errors
+    ///
+    /// 当熔断器处于打开状态被短路拒绝，或回调 `f` 返回错误时返回 [`ResiliencxError`]。
     pub fn call<R>(
         &mut self,
         instrumentation: &dyn Instrumentation,

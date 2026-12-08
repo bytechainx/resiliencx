@@ -41,7 +41,7 @@ fn consumer_retry_fn_drives_shipped_surface() {
     };
     let cfg = RetryConfig::fixed(3, 0);
     let hits = Arc::new(Mutex::new(0u32));
-    let h = hits.clone();
+    let h = Arc::clone(&hits);
     let mut op = move || {
         let mut g = h.lock().expect("hits");
         *g += 1;
@@ -139,9 +139,8 @@ fn consumer_backoff_with_recording_wait() {
     };
     let wait = RecordingWait::new();
     let hits = Arc::new(Mutex::new(0u32));
-    let h = hits.clone();
     let mut op = move || {
-        let mut g = h.lock().expect("h");
+        let mut g = hits.lock().expect("h");
         *g += 1;
         if *g < 3 {
             Err(ResiliencxError::transient("t"))

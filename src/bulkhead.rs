@@ -39,6 +39,10 @@ impl Bulkhead {
     }
 
     /// 构造舱壁；`max_concurrent == 0` → Invalid。
+    ///
+    /// # Errors
+    ///
+    /// 当 `config.max_concurrent == 0` 时返回 [`ResiliencxError::invalid`]。
     pub fn new(config: BulkheadConfig) -> ResiliencxResult<Self> {
         if config.max_concurrent == 0 {
             return Err(ResiliencxError::invalid(
@@ -64,6 +68,10 @@ impl Bulkhead {
     }
 
     /// 尝试获取许可；满载 → `Unavailable("bulkhead full")`。
+    ///
+    /// # Errors
+    ///
+    /// 当当前在途并发数已达到 `max_concurrent` 时返回 [`ResiliencxError::unavailable`]。
     pub fn try_enter(self: &Arc<Self>) -> ResiliencxResult<BulkheadPermit> {
         let mut g = self.lock_state();
         if *g >= self.max_concurrent {
@@ -77,6 +85,10 @@ impl Bulkhead {
     }
 
     /// 在舱壁保护下执行 `f`（获取许可 → 调用 → 归还）。
+    ///
+    /// # Errors
+    ///
+    /// 当舱壁已满或回调 `f` 执行失败时返回 [`ResiliencxError`]。
     pub fn call<R>(
         self: &Arc<Self>,
         f: impl FnOnce() -> ResiliencxResult<R>,
