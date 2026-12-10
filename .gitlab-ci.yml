@@ -7,10 +7,15 @@ include:
     file:
       - "/.gitlab/ci/templates/governance.yml"
       - "/.gitlab/ci/templates/rust-v2.1.yml"
+  - project: "xhyperium/workspace"
+    ref: "29dde23d93dd0095045f3cc5940e50e4a8a7caab"
+    file: "/.gitlab/ci/templates/node-governance-lint.yml"
 
 variables:
   CARGO_TERM_COLOR: always
   MSRV: "1.77"
+  OUTBOUND_HTTP_SCAN_DIRS: "scripts"
+  REDACTION_SSOT_REQUIRED: "false"
 
 .rust:
   image: git.xhyperium.com:5050/xhyperium/workspace/rust-ci@sha256:e15c3d99d2f490fc3f341d0f100e8a5c51792999ab531387fbea79c1c34ccd92
