@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 
-/// 退避策略（相对 [`RetryConfig::base_delay_ms`]）。
+/// 退避策略（相对 [`RetryConfig::base_delay_ms`](super::RetryConfig::base_delay_ms)）。
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Backoff {
@@ -99,8 +99,8 @@ impl Wait for RecordingWait {
 
 /// 异步等待策略（对象安全）。
 ///
-/// async 服务路径应使用本 trait + [`retry_async`]，**禁止**在 async 任务中直接调用
-/// 默认阻塞的 [`retry_fn`] / [`ThreadSleepWait`]。
+/// async 服务路径应使用本 trait + [`retry_async`](super::retry_async)，**禁止**在 async 任务中直接调用
+/// 默认阻塞的 [`retry_fn`](super::retry_fn) / [`ThreadSleepWait`]。
 #[async_trait]
 pub trait AsyncWait: Send + Sync {
     /// 异步等待 `ms` 毫秒（`0` 应为空操作）。
