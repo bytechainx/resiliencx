@@ -26,7 +26,7 @@ include = [
 ]
 
 [dependencies]
-instrumentationx = { version = "0.1.0", git = "https://github.com/bytechainx/instrumentationx.git", rev = "692f849c00cd328db91b175b920752cde7cb2a07" }
+instrumentationx = { version = "0.1.0", git = "https://github.com/bytechainx/instrumentationx.git", rev = "b4270ba3c4b06503c408c40200878e21708e019b" }
 async-trait = "0.1"
 # tokio >=1.54 要求 rustc 1.85，本仓 MSRV 1.77，故锁定 <1.54（含 RUSTSEC-2026-0386 修复的 1.53.3）
 tokio = { version = ">=1.53.3, <1.54", optional = true, default-features = false, features = ["time"] }

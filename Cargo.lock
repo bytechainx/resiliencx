@@ -16,7 +16,7 @@ dependencies = [
 [[package]]
 name = "instrumentationx"
 version = "0.1.0"
-source = "git+https://github.com/bytechainx/instrumentationx.git?rev=692f849c00cd328db91b175b920752cde7cb2a07#692f849c00cd328db91b175b920752cde7cb2a07"
+source = "git+https://github.com/bytechainx/instrumentationx.git?rev=b4270ba3c4b06503c408c40200878e21708e019b#b4270ba3c4b06503c408c40200878e21708e019b"
 
 [[package]]
 name = "once_cell"
