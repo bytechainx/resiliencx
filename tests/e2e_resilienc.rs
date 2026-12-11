@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::missing_assert_message // E2E 分阶段测试辅助函数中的断言由阶段上下文提供语义
-)]
 //! E2E（resiliencx）：端到端执行**全部**公开接口，不依赖外部真服务。
 //!
 //! 本仓是韧性原语仓，E2E 的端到端含义是「**错误分类 → 重试策略校验 → 退避/抖动计算 →
@@ -34,6 +27,13 @@
 //! node /home/workspace/bytechainx/scripts/verify-e2e-coverage.mjs resiliencx --no-coverage
 //! ```
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::missing_assert_message // E2E 分阶段测试辅助函数中的断言由阶段上下文提供语义
+)]
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;

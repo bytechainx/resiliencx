@@ -10,7 +10,7 @@
 
 - Rust edition 2021, rust-version 1.77
 - 关键依赖: `instrumentationx`（观测契约）、`async-trait`、`tracing`；可选 `tokio`（feature `tokio`，仅 `time`）
-- `instrumentationx` 为 path 依赖（`../instrumentationx`），是不发布到 crates.io 的共享契约 crate
+- `instrumentationx` 为固定 Git rev 的共享观测契约 crate
 - 可观测性通过 `instrumentationx::Instrumentation` 注入；**禁止**直接依赖 `observex`，以免把其实现细节拖进本 crate 依赖图
 - 零业务耦合，不依赖 kernel/contracts 等私有 crate
 - crate 级 lint：`unwrap_used` / `expect_used` / `panic` / `unreachable` / `todo` / `unimplemented` 全部 `deny`（测试代码经 `cfg_attr(test)` 豁免）
@@ -20,11 +20,15 @@
 ```text
 src/
 ├── lib.rs        # 模块声明 + 受控 re-export（RetrySafety / RetryContext / RetryConfig 等）
-├── retry.rs      # 重试门面：RetryConfig / RetrySafety / RetryContext / RetryValue、
-│                 # retry_fn* 与 retry_async* 全家族、retry_ok / retry_downcast + 内联测试
+├── retry.rs      # 重试公开门面：显式转出重试 API
 ├── retry/
-│   ├── jitter.rs    # 退避延迟与抖动纯函数（retry_delay_ms[_with_seed] / apply_*_jitter）
-│   └── wait.rs      # Backoff 与 Wait / AsyncWait 两个 trait 及其四个实现
+│   ├── config.rs       # 配置、副作用安全策略与执行上下文
+│   ├── sync.rs         # 同步重试执行
+│   ├── asynchronous.rs # 异步重试执行、可取消退避与截止时间
+│   ├── jitter.rs       # 退避延迟、抖动与 retry_after 提示计算
+│   ├── wait.rs         # Backoff 与 Wait / AsyncWait 及四种实现
+│   ├── value.rs        # 装箱结果与类型转换
+│   └── tests.rs        # 重试行为契约单元测试
 ├── budget.rs     # 令牌式重试预算：RetryBudget / call_with_retry_budget[_async][_safe]
 ├── circuit.rs    # 三态熔断：CircuitBreaker（无墙钟，拒绝计数推进 HalfOpen）
 ├── rate_limit.rs # 令牌桶限流：RateLimiter（无墙钟，显式 refill）

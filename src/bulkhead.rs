@@ -1,4 +1,8 @@
 //! 并发舱壁（bulkhead）：限制同时进入保护段的调用数。
+// [INPUT]: 依赖 Arc、Mutex 和统一错误
+// [OUTPUT]: 提供 Bulkhead、BulkheadConfig 和 BulkheadPermit
+// [POS]: 并发准入与 RAII 许可回收
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 //!
 //! **无墙钟、无排队超时**——满载时立即 `Unavailable`；许可用 RAII 归还（含 panic unwind）。
 

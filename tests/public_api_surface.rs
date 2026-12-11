@@ -1,11 +1,11 @@
+//! resiliencx 公开面补全：Wait 实现、jitter、bulkhead 查询、rate capacity。
+
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     clippy::unreachable
 )]
-//! resiliencx 公开面补全：Wait 实现、jitter、bulkhead 查询、rate capacity。
-
 use resiliencx::{
     apply_deterministic_jitter, apply_seeded_jitter, call_with_retry_budget_async,
     call_with_retry_budget_async_safe, call_with_retry_budget_safe, retry_delay_ms,

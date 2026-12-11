@@ -1,10 +1,11 @@
-//! 退避延迟与抖动的纯函数。
-//!
-//! 自 `src/retry.rs` 下沉而来：`retry_delay_ms` / `retry_delay_ms_with_seed` 与
-//! `apply_deterministic_jitter` / `apply_seeded_jitter`。公开项经门面 `pub use` 转出，
-//! 故 `resiliencx::retry::{…}` 与 crate 根的 re-export 路径不变。
+//! 退避延迟、抖动与重试提示的纯函数。
+// [INPUT]: 依赖 RetryConfig、Backoff 和 Duration
+// [OUTPUT]: 提供退避、抖动与有效延迟计算
+// [POS]: 同步与异步重试共享的延迟策略
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 use super::{Backoff, RetryConfig};
+use std::time::Duration;
 
 /// 计算第 `attempt` 次失败后、发起下一次尝试前应等待的毫秒数。
 ///
@@ -87,4 +88,35 @@ pub fn apply_seeded_jitter(delay_ms: u64, jitter_bps: u32, attempt: u32, seed: u
         % span.saturating_add(1);
     let keep = 10_000u64.saturating_sub(offset);
     delay_ms.saturating_mul(keep) / 10_000
+}
+
+/// 从配置中提取最大重试延迟（毫秒），用于 `retry_after` 提示的上限约束。
+///
+/// - [`Backoff::Constant`]：返回 `None`（无显式上限，直接使用提示值）。
+/// - [`Backoff::Exponential`]：返回 `Some(max_delay_ms)`。
+fn retry_max_delay_ms(config: &RetryConfig) -> Option<u64> {
+    match config.backoff {
+        Backoff::Constant => None,
+        Backoff::Exponential { max_delay_ms, .. } => Some(max_delay_ms),
+    }
+}
+
+/// 根据错误携带的 `retry_after` 提示计算有效退避延迟。
+pub(super) fn effective_retry_delay_ms(
+    config: &RetryConfig,
+    attempt: u32,
+    jitter_seed: u64,
+    retry_after_hint: Option<Duration>,
+) -> u64 {
+    let delay = retry_delay_ms_with_seed(config, attempt, jitter_seed);
+    if let Some(hint) = retry_after_hint {
+        let hint_ms = u64::try_from(hint.as_millis()).unwrap_or(u64::MAX);
+        if let Some(max) = retry_max_delay_ms(config) {
+            hint_ms.min(max)
+        } else {
+            hint_ms
+        }
+    } else {
+        delay
+    }
 }

@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::print_stdout // 示例程序需向标准输出打印演示结果
-)]
 //! resiliencx 内部生产消费者 example（Q-2=D · 非 dry-run 最低证据路径）。
 //!
 //! 覆盖能力面：retry（safe）· budget · circuit · `rate_limit` · bulkhead。
@@ -13,6 +6,13 @@
 //! cargo run -p resiliencx --example resiliencx_basic
 //! ```
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::print_stdout // 示例程序需向标准输出打印演示结果
+)]
 use resiliencx::ResiliencxError;
 use resiliencx::{
     call_with_retry_budget_safe, retry_fn_safe, retry_ok, Backoff, Bulkhead, BulkheadConfig,

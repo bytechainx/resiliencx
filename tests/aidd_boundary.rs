@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::doc_markdown // 文件头含机器解析的 AIDD 元数据行，需保持原文不插入反引号
-)]
 //! AIDD 对抗 / 边界用例（特性 002）。
 //!
 //! 候选由 AI 生成，逐条人工复核后仅保留「结论=保留」项；丢弃项登记于 PR 描述。
@@ -18,6 +11,13 @@
 //! // AIDD: 指数退避 attempt 取 u32::MAX | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §1 退避须封顶 | 结论=保留
 //! // AIDD: 非 ASCII 与超长 op 字符串 | 来源=AI | 复核=ZoneCNH/2026-09-22 | 依据=标准.md §3 观测不得 panic | 结论=保留
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::doc_markdown // 文件头含机器解析的 AIDD 元数据行，需保持原文不插入反引号
+)]
 use std::sync::{Arc, Mutex};
 
 use resiliencx::{

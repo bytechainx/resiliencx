@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::doc_markdown // 文件头含机器解析的 SPEC-MAP 映射行，需保持原文不插入反引号
-)]
 //! SDD 规格对照（特性 002）：把 `docs/标准.md` 的每个 `##` 章节条款转成可执行断言。
 //!
 //! 章节与断言函数须与 `docs/标准.md` 的 `##` 章节 1:1（检查器按标题逐字比对）。
@@ -17,6 +10,13 @@
 //! // SPEC-MAP: S-6 | 6. 依赖与运行时 | assert_dependency_and_runtime
 //! // SPEC-MAP: S-7 | 7. 验收 | assert_acceptance
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::doc_markdown // 文件头含机器解析的 SPEC-MAP 映射行，需保持原文不插入反引号
+)]
 use std::sync::{Arc, Mutex};
 
 use resiliencx::{

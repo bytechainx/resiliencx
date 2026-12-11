@@ -1,4 +1,8 @@
 //! 令牌桶限流（**无墙钟**——调用方显式 [`RateLimiter::refill`]，便于确定性测试）。
+// [INPUT]: 依赖统一错误
+// [OUTPUT]: 提供 RateLimiter 和 RateLimitConfig
+// [POS]: 显式补充令牌的限流原语
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 //!
 //! - `try_acquire(n)`：有足够令牌则扣减；否则返回 `Unavailable`
 //! - `refill(n)`：补充令牌，不超过 `capacity`

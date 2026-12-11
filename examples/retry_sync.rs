@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::print_stdout // 示例程序需向标准输出打印演示结果
-)]
 //! 同步重试最小路径：可注入 Wait，避免 async 路径误用默认 `ThreadSleepWait` 阻塞线程。
 //!
 //! ```bash
@@ -16,6 +9,13 @@
 //! - async 服务中请用 `retry_fn_with_wait` + 非阻塞 Wait（或外层编排）；请改用 `retry_async` + `AsyncWait`（feature `tokio`）。
 //! - 熔断无墙钟冷却；限流需显式 `refill`。
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::print_stdout // 示例程序需向标准输出打印演示结果
+)]
 use resiliencx::ResiliencxError;
 use resiliencx::{
     retry_downcast, retry_fn_with_wait, retry_ok, Backoff, NoWait, NoopInstrumentation, RetryConfig,

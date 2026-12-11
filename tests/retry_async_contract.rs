@@ -1,11 +1,11 @@
+//! async 重试合同：驱动 shipped [`retry_async`] + [`AsyncWait`]。
+
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     clippy::unreachable
 )]
-//! async 重试合同：驱动 shipped [`retry_async`] + [`AsyncWait`]。
-
 use resiliencx::{
     budget_exhausted_error, retry_async, retry_async_safe, retry_async_with_budget, retry_downcast,
     retry_ok, AsyncWait, Backoff, Instrumentation, NoWait, NoopInstrumentation, RecordingWait,

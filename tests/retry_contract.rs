@@ -1,11 +1,11 @@
+//! Active SSOT §2 / §4 行为合同：直接驱动 shipped `retry_fn` / `RetryConfig`。
+
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     clippy::unreachable
 )]
-//! Active SSOT §2 / §4 行为合同：直接驱动 shipped `retry_fn` / `RetryConfig`。
-
 use resiliencx::{
     retry_delay_ms, retry_downcast, retry_fn, retry_fn_safe, retry_fn_with_wait, retry_ok, Backoff,
     Instrumentation, NoopInstrumentation, RecordingWait, RetryConfig, RetryContext, RetrySafety,

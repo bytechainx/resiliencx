@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::print_stdout // 示例程序需向标准输出打印演示结果
-)]
 //! async 重试：使用 [`retry_async`] + 非阻塞 wait。
 //!
 //! ```bash
@@ -16,6 +9,13 @@
 //! - **禁止** 在 async 任务里直接 `retry_fn`（默认 `ThreadSleepWait` 阻塞 runtime）。
 //! - async 路径用 `retry_async` + `AsyncWait`（feature `tokio` → `TokioSleepWait`）。
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::print_stdout // 示例程序需向标准输出打印演示结果
+)]
 use resiliencx::ResiliencxError;
 use resiliencx::{
     retry_async, retry_downcast, retry_ok, Backoff, NoopInstrumentation, RetryConfig,

@@ -1,8 +1,8 @@
 //! 退避策略与等待抽象。
-//!
-//! 自 `src/retry.rs` 下沉而来：`Backoff`、`Wait`（阻塞）/ `AsyncWait`（对象安全）两个 trait
-//! 与三个实现（`ThreadSleepWait` / `NoWait` / `RecordingWait` / `TokioSleepWait`）。
-//! 公开项经门面 `pub use` 转出，故 `resiliencx::retry::{…}` 与 crate 根的 re-export 路径不变。
+// [INPUT]: 依赖线程等待、async-trait 和可选 Tokio time
+// [OUTPUT]: 提供 Backoff、Wait、AsyncWait 及四种等待实现
+// [POS]: 同步与异步执行的等待边界
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 use std::thread;
 use std::time::Duration;

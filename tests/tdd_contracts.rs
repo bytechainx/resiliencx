@@ -1,10 +1,3 @@
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable,
-    clippy::doc_markdown // 文件头含机器解析的 TDD-PROBE 映射行，需保持原文不插入反引号
-)]
 //! TDD 行为契约（特性 002）。
 //!
 //! 入口集合 = `specs/features/002-*/contracts/public-api-contract.md` 中 `resiliencx` 全部入口。
@@ -27,6 +20,13 @@
 //! // TDD-PROBE: Bulkhead::try_enter | 变异：许可 drop 不归还并发槽 | 红=bulkhead_try_enter_permit_raii_returns_slot | 绿=bulkhead_try_enter_permit_raii_returns_slot
 //! // TDD-PROBE: NoopInstrumentation | 变异：空操作实现改变重试语义 | 红=noop_instrumentation_is_a_valid_instrumentation | 绿=noop_instrumentation_is_a_valid_instrumentation
 
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::unreachable,
+    clippy::doc_markdown // 文件头含机器解析的 TDD-PROBE 映射行，需保持原文不插入反引号
+)]
 use std::sync::{Arc, Mutex};
 
 use resiliencx::{

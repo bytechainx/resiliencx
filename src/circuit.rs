@@ -1,4 +1,8 @@
 //! 熔断器（三态；**无墙钟**——Open→HalfOpen 由拒绝次数推进，便于确定性测试）。
+// [INPUT]: 依赖统一错误分类与 Instrumentation
+// [OUTPUT]: 提供 CircuitBreaker、CircuitConfig 和 CircuitState
+// [POS]: 通过拒绝次数与调用结果驱动三态迁移
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 //!
 //! 状态机：
 //! - **Closed**：正常执行；连续失败达 `failure_threshold` → Open，并 `record_circuit_open`
@@ -130,7 +134,9 @@ impl CircuitBreaker {
             }
         }
     }
+}
 
+impl CircuitBreaker {
     fn on_success(&mut self, instrumentation: &dyn Instrumentation, op: &str) {
         self.consecutive_failures = 0;
         // call() 仅在 Closed|HalfOpen 下执行 f

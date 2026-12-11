@@ -1,11 +1,11 @@
+//! 库外消费者视角：公开 API 可引用。
+
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
     clippy::unreachable
 )]
-//! 库外消费者视角：公开 API 可引用。
-
 use resiliencx::{
     retry_downcast, retry_fn, retry_fn_with_wait, retry_ok, Backoff, Bulkhead, BulkheadConfig,
     CircuitBreaker, CircuitConfig, CircuitState, Instrumentation, NoopInstrumentation,

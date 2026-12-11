@@ -1,4 +1,8 @@
 //! 重试预算（Retry Budget）。
+// [INPUT]: 依赖共享 Mutex、统一错误与重试安全策略
+// [OUTPUT]: 提供 RetryBudget、预算错误及同步和异步 Adapter
+// [POS]: 重试令牌与可取消预留的所有者
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 //!
 //! 限制一段逻辑窗口内可消耗的重试次数，防止雪崩。与 [`crate::retry`] 组合使用。
 

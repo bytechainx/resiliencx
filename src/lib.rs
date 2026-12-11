@@ -1,4 +1,8 @@
 //! resiliencx —— 弹性原语：重试 + 熔断 + 限流 + 舱壁 + 重试预算。
+// [INPUT]: 依赖各弹性原语模块和 instrumentationx 观测契约
+// [OUTPUT]: 提供 crate 根公开 API 与 NoopInstrumentation
+// [POS]: 仓库公开入口
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 //!
 //! | 能力 | 类型 | 说明 |
 //! |------|------|------|

@@ -1,4 +1,8 @@
 //! 弹性原语的错误模型：语义分类 [`ErrorKind`] 与统一错误类型 [`ResiliencxError`]。
+// [INPUT]: 依赖标准库错误 trait、Cow 和 Duration
+// [OUTPUT]: 提供 ErrorKind、ResiliencxError、ResiliencxResult 及 BoxError
+// [POS]: 各弹性原语的统一错误语义
+// [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 //!
 //! 本 crate 的重试 / 预算 / 熔断 / 限流 / 舱壁原语需要一个**可判定的**错误语义：
 //! 调用方必须能回答「这个错误值不值得重试」，而不是靠字符串匹配或类型断言。
@@ -154,7 +158,9 @@ impl ResiliencxError {
             source: None,
         }
     }
+}
 
+impl ResiliencxError {
     // -- 构建器 ------------------------------------------------------------
 
     /// 附加底层 error source，保持原有 [`ErrorKind`] 不变。
