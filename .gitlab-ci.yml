@@ -8,7 +8,7 @@ include:
       - "/.gitlab/ci/templates/governance.yml"
       - "/.gitlab/ci/templates/rust-v2.1.yml"
   - project: "xhyperium/workspace"
-    ref: "0f9161f12fbf9dcd357b6eafc39bc8aa0c7d7045"
+    ref: "5be47b0f5633c30c1ad0c6f2c7a078e6752c971d"
     file: "/.gitlab/ci/templates/node-governance-lint.yml"
 
 variables:
