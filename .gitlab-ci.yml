@@ -1,19 +1,20 @@
-# GitLab CI — infra/resiliencx（Rust 正式模板 v2.1.0 · #1738 / #1739）
-# 合并 cargo-fmt/cargo-clippy/cargo-test/cargo-doctest/cargo-doc 为单作业共享 target/ + 隔离 sccache broker，
-# 低 MSRV=1.77 已统一收敛至模板 rust-pilot-msrv（自动预切 1.77 工具链），保留 supply-chain、resiliencx-prod-live 与 subrepo-evidence-gate。
+# GitLab CI — infra/resiliencx（Rust 正式模板 v2.2 · #1738 / #1739）
+# MSRV 1.77 由模板的 rust-pilot-msrv 校验，保留 supply-chain、resiliencx-prod-live 与 subrepo-evidence-gate。
 include:
   - project: "xhyperium/workspace"
-    ref: "5be47b0f5633c30c1ad0c6f2c7a078e6752c971d"
+    ref: "af5e6828cc101c9175f1e302a5c006b8df9520ab"
     file:
       - "/.gitlab/ci/templates/governance.yml"
-      - "/.gitlab/ci/templates/rust-v2.1.yml"
+      - "/.gitlab/ci/templates/rust-v2.2.yml"
   - project: "xhyperium/workspace"
-    ref: "5be47b0f5633c30c1ad0c6f2c7a078e6752c971d"
+    ref: "af5e6828cc101c9175f1e302a5c006b8df9520ab"
     file: "/.gitlab/ci/templates/node-governance-lint.yml"
 
 variables:
   CARGO_TERM_COLOR: always
   MSRV: "1.77"
+  RUST_V22_TEMPLATE_REF: "af5e6828cc101c9175f1e302a5c006b8df9520ab"
+  GIT_GOV_GATE_ZERO_WORKTREE: "true"
   OUTBOUND_HTTP_SCAN_DIRS: "scripts"
   REDACTION_SSOT_REQUIRED: "false"
 
