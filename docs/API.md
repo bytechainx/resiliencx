@@ -1,6 +1,6 @@
 # resiliencx 公开 API
 
-本文对应 `resiliencx 0.1.0` 的进程内公开消费面。
+本文对应 `resiliencx 0.1.2` 的进程内公开消费面。
 
 ## 公开消费面
 
