@@ -27,10 +27,7 @@ pub fn retry_delay_ms_with_seed(config: &RetryConfig, attempt: u32, seed: u64) -
     }
     let raw = match config.backoff {
         Backoff::Constant => config.base_delay_ms,
-        Backoff::Exponential {
-            factor,
-            max_delay_ms,
-        } => {
+        Backoff::Exponential { factor, max_delay_ms } => {
             let f = factor.max(1);
             // base * f^(attempt-1)，饱和到 max
             let mut d = config.base_delay_ms;
@@ -82,9 +79,7 @@ pub fn apply_seeded_jitter(delay_ms: u64, jitter_bps: u32, attempt: u32, seed: u
     }
     let span = u64::from(jitter_bps.min(10_000));
     // 简单确定性序列：与 attempt、调用方 seed 绑定，避免 flaky。
-    let offset = u64::from(attempt)
-        .wrapping_mul(7919)
-        .wrapping_add(seed.wrapping_mul(104_729))
+    let offset = u64::from(attempt).wrapping_mul(7919).wrapping_add(seed.wrapping_mul(104_729))
         % span.saturating_add(1);
     let keep = 10_000u64.saturating_sub(offset);
     delay_ms.saturating_mul(keep) / 10_000

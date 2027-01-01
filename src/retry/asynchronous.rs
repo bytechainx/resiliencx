@@ -130,9 +130,7 @@ where
     .await
     {
         Ok(result) => result,
-        Err(_) => Err(ResiliencxError::deadline_exceeded(
-            "resiliencx 整次重试已超过截止时间",
-        )),
+        Err(_) => Err(ResiliencxError::deadline_exceeded("resiliencx 整次重试已超过截止时间")),
     }
 }
 

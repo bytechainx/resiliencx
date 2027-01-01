@@ -53,10 +53,7 @@ impl Instrumentation for AttemptLog {
     }
 
     fn record_circuit_close(&self, op: &str) {
-        self.closes
-            .lock()
-            .expect("记录熔断关闭")
-            .push(op.to_owned());
+        self.closes.lock().expect("记录熔断关闭").push(op.to_owned());
     }
 }
 
@@ -73,20 +70,11 @@ fn retry_fn_records_attempt_sequence() {
         calls += 1;
         Err::<RetryValue, _>(ResiliencxError::transient("暂时失败"))
     };
-    let error = retry_fn(
-        &RetryConfig::fixed(3, 0),
-        &log,
-        "contract.retry_fn",
-        &mut operation,
-    )
-    .expect_err("三次尝试全部失败应返回最后错误");
+    let error = retry_fn(&RetryConfig::fixed(3, 0), &log, "contract.retry_fn", &mut operation)
+        .expect_err("三次尝试全部失败应返回最后错误");
     assert_eq!(calls, 3, "尝试次数须等于 max_attempts");
     assert_eq!(error.kind(), ErrorKind::Transient);
-    assert_eq!(
-        recorded_attempts(&log),
-        vec![1, 2],
-        "仅两次真正发起重试，序号从 1 起"
-    );
+    assert_eq!(recorded_attempts(&log), vec![1, 2], "仅两次真正发起重试，序号从 1 起");
 }
 
 /// `retry::retry_fn_safe`：`RetryContext` 注入的预算对 safe 入口同样生效。
@@ -120,16 +108,10 @@ fn retry_fn_safe_consumes_context_budget() {
 async fn retry_async_returns_last_error_and_records_attempts() {
     let log = AttemptLog::default();
     let mut calls = 0u32;
-    let error = retry_async(
-        &RetryConfig::fixed(2, 0),
-        &log,
-        "contract.async",
-        &NoWait,
-        || {
-            calls += 1;
-            async { Err::<RetryValue, _>(ResiliencxError::transient("暂时失败")) }
-        },
-    )
+    let error = retry_async(&RetryConfig::fixed(2, 0), &log, "contract.async", &NoWait, || {
+        calls += 1;
+        async { Err::<RetryValue, _>(ResiliencxError::transient("暂时失败")) }
+    })
     .await
     .expect_err("两次失败后返回最后错误");
     assert_eq!(calls, 2);
@@ -142,19 +124,12 @@ async fn retry_async_returns_last_error_and_records_attempts() {
 fn retry_context_new_wires_common_policy() {
     let budget = RetryBudget::new(2);
     let config = RetryConfig::fixed(2, 0);
-    let context = RetryContext::new(
-        &config,
-        RetrySafety::ReadOnly,
-        &NoopInstrumentation,
-        "contract.context",
-    )
-    .with_budget(&budget)
-    .with_jitter_seed(11);
+    let context =
+        RetryContext::new(&config, RetrySafety::ReadOnly, &NoopInstrumentation, "contract.context")
+            .with_budget(&budget)
+            .with_jitter_seed(11);
     let debug = format!("{context:?}");
-    assert!(
-        debug.contains("contract.context"),
-        "op 应进入上下文: {debug}"
-    );
+    assert!(debug.contains("contract.context"), "op 应进入上下文: {debug}");
     assert!(debug.contains("has_budget: true"), "预算应被接线: {debug}");
     assert!(debug.contains("jitter_seed: 11"), "seed 应被接线: {debug}");
 }
@@ -200,9 +175,8 @@ fn circuit_breaker_call_short_circuits_when_open() {
         open_to_half_open_after_rejects: 5,
     })
     .expect("合法阈值");
-    let _ = breaker.call(&log, "contract.circuit", || {
-        Err::<(), _>(ResiliencxError::transient("trip"))
-    });
+    let _ =
+        breaker.call(&log, "contract.circuit", || Err::<(), _>(ResiliencxError::transient("trip")));
     assert_eq!(breaker.state(), CircuitState::Open);
 
     let invoked = std::cell::Cell::new(false);
@@ -265,13 +239,9 @@ fn noop_instrumentation_is_a_valid_instrumentation() {
         calls += 1;
         Err::<RetryValue, _>(ResiliencxError::transient("暂时失败"))
     };
-    let error = retry_fn(
-        &RetryConfig::fixed(2, 0),
-        &NoopInstrumentation,
-        "contract.noop",
-        &mut operation,
-    )
-    .expect_err("空观测实现下仍应按配置重试一次");
+    let error =
+        retry_fn(&RetryConfig::fixed(2, 0), &NoopInstrumentation, "contract.noop", &mut operation)
+            .expect_err("空观测实现下仍应按配置重试一次");
     assert_eq!(calls, 2);
     assert_eq!(error.kind(), ErrorKind::Transient);
     assert!(format!("{NoopInstrumentation:?}").contains("NoopInstrumentation"));

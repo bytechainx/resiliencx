@@ -45,10 +45,7 @@ fn exponential_backoff_caps() {
     let cfg = RetryConfig {
         max_attempts: 10,
         base_delay_ms: 10,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 40,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 40 },
         jitter_bps: 0,
     };
     assert_eq!(retry_delay_ms(&cfg, 1), 10);
@@ -62,10 +59,7 @@ fn exponential_factor_one_equals_constant_until_cap() {
     let cfg = RetryConfig {
         max_attempts: 5,
         base_delay_ms: 7,
-        backoff: Backoff::Exponential {
-            factor: 0,
-            max_delay_ms: 100,
-        }, // 0 → max(1)
+        backoff: Backoff::Exponential { factor: 0, max_delay_ms: 100 }, // 0 → max(1)
         jitter_bps: 0,
     };
     assert_eq!(retry_delay_ms(&cfg, 1), 7);
@@ -92,10 +86,7 @@ fn recording_wait_captures_exponential_delays() {
     let cfg = RetryConfig {
         max_attempts: 4,
         base_delay_ms: 5,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 100,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 100 },
         jitter_bps: 0,
     };
     let wait = RecordingWait::new();
@@ -175,12 +166,8 @@ fn retry_fn_with_budget_wrapper() {
 
 #[test]
 fn retry_safety_validate_contract() {
-    assert!(RetrySafety::ReadOnly
-        .validate(&RetryConfig::fixed(2, 0))
-        .is_ok());
-    assert!(RetrySafety::Idempotent
-        .validate(&RetryConfig::fixed(2, 0))
-        .is_ok());
+    assert!(RetrySafety::ReadOnly.validate(&RetryConfig::fixed(2, 0)).is_ok());
+    assert!(RetrySafety::Idempotent.validate(&RetryConfig::fixed(2, 0)).is_ok());
     let err = RetrySafety::UnsafeSideEffect
         .validate(&RetryConfig::fixed(2, 0))
         .expect_err("多次不安全副作用应拒绝");
@@ -195,14 +182,8 @@ fn seeded_jitter_public_helpers_are_deterministic_and_decorrelated() {
         backoff: Backoff::Constant,
         jitter_bps: 5_000,
     };
-    assert_eq!(
-        retry_delay_ms_with_seed(&config, 1, 7),
-        apply_seeded_jitter(1_000, 5_000, 1, 7)
-    );
-    assert_ne!(
-        retry_delay_ms_with_seed(&config, 1, 7),
-        retry_delay_ms_with_seed(&config, 1, 8)
-    );
+    assert_eq!(retry_delay_ms_with_seed(&config, 1, 7), apply_seeded_jitter(1_000, 5_000, 1, 7));
+    assert_ne!(retry_delay_ms_with_seed(&config, 1, 7), retry_delay_ms_with_seed(&config, 1, 8));
 }
 
 #[test]
@@ -224,13 +205,8 @@ fn retry_fn_safe_uses_caller_jitter_seed() {
         }
     };
     retry_fn_safe(
-        RetryContext::new(
-            &config,
-            RetrySafety::ReadOnly,
-            &crate::NoopInstrumentation,
-            "seeded",
-        )
-        .with_jitter_seed(7),
+        RetryContext::new(&config, RetrySafety::ReadOnly, &crate::NoopInstrumentation, "seeded")
+            .with_jitter_seed(7),
         &wait,
         &mut operation,
     )
@@ -308,14 +284,10 @@ async fn retry_async_with_deadline_public_contract() {
 fn retry_context_builders_preserve_common_policy() {
     let config = RetryConfig::fixed(2, 0);
     let budget = crate::RetryBudget::new(1);
-    let context = RetryContext::new(
-        &config,
-        RetrySafety::ReadOnly,
-        &crate::NoopInstrumentation,
-        "context",
-    )
-    .with_budget(&budget)
-    .with_jitter_seed(9);
+    let context =
+        RetryContext::new(&config, RetrySafety::ReadOnly, &crate::NoopInstrumentation, "context")
+            .with_budget(&budget)
+            .with_jitter_seed(9);
 
     let debug = format!("{context:?}");
     assert!(debug.contains("context"));
@@ -359,10 +331,7 @@ fn retry_after_hint_capped_by_exponential_max_delay() {
     let config = RetryConfig {
         max_attempts: 3,
         base_delay_ms: 10,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 30,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 30 },
         jitter_bps: 0,
     };
     let wait = RecordingWait::new();

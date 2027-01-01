@@ -1,11 +1,6 @@
 //! Active SSOT §2 / §4 行为合同：直接驱动 shipped `retry_fn` / `RetryConfig`。
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
 use resiliencx::{
     retry_delay_ms, retry_downcast, retry_fn, retry_fn_safe, retry_fn_with_wait, retry_ok, Backoff,
     Instrumentation, NoopInstrumentation, RecordingWait, RetryConfig, RetryContext, RetrySafety,
@@ -39,22 +34,13 @@ impl MockInstr {
 
 impl Instrumentation for MockInstr {
     fn record_retry(&self, op: &str, attempt: u32) {
-        self.retries
-            .lock()
-            .expect("retry lock")
-            .push((op.to_string(), attempt));
+        self.retries.lock().expect("retry lock").push((op.to_string(), attempt));
     }
     fn record_circuit_open(&self, op: &str) {
-        self.circuit_open
-            .lock()
-            .expect("open lock")
-            .push(op.to_string());
+        self.circuit_open.lock().expect("open lock").push(op.to_string());
     }
     fn record_circuit_close(&self, op: &str) {
-        self.circuit_close
-            .lock()
-            .expect("close lock")
-            .push(op.to_string());
+        self.circuit_close.lock().expect("close lock").push(op.to_string());
     }
 }
 
@@ -175,10 +161,7 @@ fn retry_with_wait_records_exponential_delays() {
     let cfg = RetryConfig {
         max_attempts: 4,
         base_delay_ms: 3,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 50,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 50 },
         jitter_bps: 0,
     };
     assert_eq!(retry_delay_ms(&cfg, 1), 3);
@@ -216,14 +199,8 @@ fn mock_circuit_hooks_record_for_future_api() {
     let instr = MockInstr::new();
     instr.record_circuit_open("cb");
     instr.record_circuit_close("cb");
-    assert_eq!(
-        instr.circuit_open.lock().expect("l").as_slice(),
-        &["cb".to_string()]
-    );
-    assert_eq!(
-        instr.circuit_close.lock().expect("l").as_slice(),
-        &["cb".to_string()]
-    );
+    assert_eq!(instr.circuit_open.lock().expect("l").as_slice(), &["cb".to_string()]);
+    assert_eq!(instr.circuit_close.lock().expect("l").as_slice(), &["cb".to_string()]);
 }
 
 #[test]
@@ -249,12 +226,7 @@ fn safe_retry_rejects_unsafe_side_effect_before_first_attempt() {
     };
 
     let err = retry_fn_safe(
-        RetryContext::new(
-            &cfg,
-            RetrySafety::UnsafeSideEffect,
-            &NoopInstrumentation,
-            "charge",
-        ),
+        RetryContext::new(&cfg, RetrySafety::UnsafeSideEffect, &NoopInstrumentation, "charge"),
         &resiliencx::NoWait,
         &mut op,
     )

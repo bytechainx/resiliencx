@@ -65,14 +65,7 @@ pub fn retry_fn_with_budget(
     budget: &crate::RetryBudget,
     f: &mut dyn FnMut() -> ResiliencxResult<RetryValue>,
 ) -> ResiliencxResult<RetryValue> {
-    retry_fn_with_wait_budget(
-        config,
-        instrumentation,
-        op,
-        &ThreadSleepWait,
-        Some(budget),
-        f,
-    )
+    retry_fn_with_wait_budget(config, instrumentation, op, &ThreadSleepWait, Some(budget), f)
 }
 
 /// 完整：Wait + 可选预算（unchecked compatibility）。

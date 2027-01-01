@@ -238,34 +238,13 @@ fn phase_error() {
     let cases: [(ResiliencxError, ErrorKind); 9] = [
         (ResiliencxError::invalid("bad input"), ErrorKind::Invalid),
         (ResiliencxError::missing("absent"), ErrorKind::Missing),
-        (
-            ResiliencxError::conflict("state changed"),
-            ErrorKind::Conflict,
-        ),
-        (
-            ResiliencxError::transient("try later"),
-            ErrorKind::Transient,
-        ),
-        (
-            ResiliencxError::unavailable("downstream down"),
-            ErrorKind::Unavailable,
-        ),
-        (
-            ResiliencxError::cancelled("by caller"),
-            ErrorKind::Cancelled,
-        ),
-        (
-            ResiliencxError::deadline_exceeded("too slow"),
-            ErrorKind::DeadlineExceeded,
-        ),
-        (
-            ResiliencxError::invariant("broken precondition"),
-            ErrorKind::Invariant,
-        ),
-        (
-            ResiliencxError::internal("unclassified"),
-            ErrorKind::Internal,
-        ),
+        (ResiliencxError::conflict("state changed"), ErrorKind::Conflict),
+        (ResiliencxError::transient("try later"), ErrorKind::Transient),
+        (ResiliencxError::unavailable("downstream down"), ErrorKind::Unavailable),
+        (ResiliencxError::cancelled("by caller"), ErrorKind::Cancelled),
+        (ResiliencxError::deadline_exceeded("too slow"), ErrorKind::DeadlineExceeded),
+        (ResiliencxError::invariant("broken precondition"), ErrorKind::Invariant),
+        (ResiliencxError::internal("unclassified"), ErrorKind::Internal),
     ];
     let mut seen_kinds: BTreeSet<&'static str> = BTreeSet::new();
     for (error, expected) in cases {
@@ -369,42 +348,20 @@ fn phase_config() {
     let exponential = RetryConfig {
         max_attempts: 4,
         base_delay_ms: 10,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 100,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 100 },
         jitter_bps: 500,
     };
-    assert!(matches!(
-        exponential.backoff,
-        Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 100
-        }
-    ));
+    assert!(matches!(exponential.backoff, Backoff::Exponential { factor: 2, max_delay_ms: 100 }));
     assert_eq!(exponential.jitter_bps, 500);
 
     // 安全等级校验：幂等/只读允许多次尝试，未声明安全副作用必须被拒。
-    assert!(
-        RetrySafety::Idempotent.validate(&fixed).is_ok(),
-        "幂等操作允许多次尝试"
-    );
-    assert!(
-        RetrySafety::ReadOnly.validate(&fixed).is_ok(),
-        "只读操作允许多次尝试"
-    );
-    assert!(
-        RetrySafety::UnsafeSideEffect.validate(&fixed).is_err(),
-        "未声明安全副作用不得重试"
-    );
+    assert!(RetrySafety::Idempotent.validate(&fixed).is_ok(), "幂等操作允许多次尝试");
+    assert!(RetrySafety::ReadOnly.validate(&fixed).is_ok(), "只读操作允许多次尝试");
+    assert!(RetrySafety::UnsafeSideEffect.validate(&fixed).is_err(), "未声明安全副作用不得重试");
 
     // 退避计算：常数退避恒定；指数退避单调不减且受上限约束。
     hit("fn", "retry_delay_ms");
-    assert_eq!(
-        retry_delay_ms(&fixed, 1),
-        retry_delay_ms(&fixed, 5),
-        "常数退避与尝试次数无关"
-    );
+    assert_eq!(retry_delay_ms(&fixed, 1), retry_delay_ms(&fixed, 5), "常数退避与尝试次数无关");
     let d1 = retry_delay_ms(&exponential, 1);
     let d3 = retry_delay_ms(&exponential, 3);
     let d9 = retry_delay_ms(&exponential, 9);
@@ -413,34 +370,19 @@ fn phase_config() {
 
     hit("fn", "retry_delay_ms_with_seed");
     let seeded = retry_delay_ms_with_seed(&fixed, 2, 42);
-    assert_eq!(
-        retry_delay_ms_with_seed(&fixed, 2, 42),
-        seeded,
-        "同种子必须可复现"
-    );
+    assert_eq!(retry_delay_ms_with_seed(&fixed, 2, 42), seeded, "同种子必须可复现");
 
     hit("fn", "apply_deterministic_jitter");
     let plain = apply_deterministic_jitter(100, 0, 1);
     assert_eq!(plain, 100, "零抖动必须原样返回");
     let jittered = apply_deterministic_jitter(100, 1000, 1);
     assert!(jittered <= 110, "抖动不得超出配置幅度（{jittered} ≤ 110）");
-    assert_eq!(
-        jittered,
-        apply_deterministic_jitter(100, 1000, 1),
-        "确定性抖动必须可复现"
-    );
+    assert_eq!(jittered, apply_deterministic_jitter(100, 1000, 1), "确定性抖动必须可复现");
 
     hit("fn", "apply_seeded_jitter");
     let seeded_jitter = apply_seeded_jitter(100, 1000, 1, 7);
-    assert!(
-        seeded_jitter <= 110,
-        "种子抖动不得超出配置幅度（{seeded_jitter} ≤ 110）"
-    );
-    assert_eq!(
-        seeded_jitter,
-        apply_seeded_jitter(100, 1000, 1, 7),
-        "同种子抖动必须可复现"
-    );
+    assert!(seeded_jitter <= 110, "种子抖动不得超出配置幅度（{seeded_jitter} ≤ 110）");
+    assert_eq!(seeded_jitter, apply_seeded_jitter(100, 1000, 1, 7), "同种子抖动必须可复现");
 }
 
 /// 预算域：扣减、退还、重置、耗尽传播与两个同步 budget 入口。
@@ -493,11 +435,7 @@ fn phase_budget() {
     });
     let failed = failed.unwrap_err();
     assert!(attempts >= 2, "至少发生一次重试（实际 {attempts}）");
-    assert_eq!(
-        failed.kind(),
-        budget_exhausted_error().kind(),
-        "预算耗尽必须给出耗尽分类"
-    );
+    assert_eq!(failed.kind(), budget_exhausted_error().kind(), "预算耗尽必须给出耗尽分类");
 
     let ok_budget = RetryBudget::new(3);
     let value = call_with_retry_budget(&ok_budget, 3, "e2e.op", &instr, || Ok(7u64))
@@ -548,10 +486,7 @@ fn phase_circuit() {
     let mut breaker = CircuitBreaker::new(config).expect("合法配置必须成功");
     let round_trip = breaker.config();
     assert_eq!(round_trip.failure_threshold, 2);
-    assert!(
-        matches!(breaker.state(), CircuitState::Closed),
-        "初始必须为 Closed"
-    );
+    assert!(matches!(breaker.state(), CircuitState::Closed), "初始必须为 Closed");
 
     // 连续失败到阈值 → 跳闸。
     for _ in 0..2 {
@@ -577,9 +512,7 @@ fn phase_circuit() {
     );
 
     // 半开成功到阈值 → 闭合。
-    let probe = breaker
-        .call(&instr, "e2e.op", || Ok(5u64))
-        .expect("半开探测必须放行");
+    let probe = breaker.call(&instr, "e2e.op", || Ok(5u64)).expect("半开探测必须放行");
     assert_eq!(probe, 5);
     assert!(
         matches!(breaker.state(), CircuitState::Closed),
@@ -608,10 +541,7 @@ fn phase_concurrency() {
 
     let permit: BulkheadPermit = bulkhead.try_enter().expect("空舱壁必须放行");
     assert_eq!(bulkhead.in_flight(), 1, "占用许可必须在飞 +1");
-    assert!(
-        bulkhead.try_enter().is_err(),
-        "超出 max_concurrent 必须拒绝"
-    );
+    assert!(bulkhead.try_enter().is_err(), "超出 max_concurrent 必须拒绝");
     drop(permit);
     assert_eq!(bulkhead.in_flight(), 0, "释放许可必须在飞回零");
 
@@ -662,10 +592,7 @@ fn phase_retry_sync() {
 
     let boxed: RetryValue = retry_ok(42u64);
     assert_eq!(retry_downcast::<u64>(boxed).expect("类型匹配必须解箱"), 42);
-    assert!(
-        retry_downcast::<String>(retry_ok(1u64)).is_err(),
-        "类型不匹配必须报错"
-    );
+    assert!(retry_downcast::<String>(retry_ok(1u64)).is_err(), "类型不匹配必须报错");
 
     let instr = NoopInstrumentation;
     let config = RetryConfig::fixed(3, 5);
@@ -707,11 +634,7 @@ fn phase_retry_sync() {
         }
     };
     retry_fn_with_wait(&config, &instr, "e2e.op", &recording, &mut twice).expect("第二次必须成功");
-    assert_eq!(
-        recording.delays().len(),
-        1,
-        "RecordingWait 必须记录一次等待"
-    );
+    assert_eq!(recording.delays().len(), 1, "RecordingWait 必须记录一次等待");
 
     // retry_fn_with_budget：预算扣减真实发生。
     let budget = RetryBudget::new(5);
@@ -804,10 +727,7 @@ async fn phase_retry_async() {
     .await
     .expect("异步重试第二次必须成功");
     assert_eq!(retry_downcast::<u32>(value).expect("解箱"), 2);
-    assert!(
-        !wait.delays().is_empty(),
-        "AsyncWait::wait_ms 必须被真实调用"
-    );
+    assert!(!wait.delays().is_empty(), "AsyncWait::wait_ms 必须被真实调用");
 
     let budget = RetryBudget::new(4);
     let mut attempts = 0u32;

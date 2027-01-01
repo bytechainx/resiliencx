@@ -1,11 +1,6 @@
 //! resiliencx 公开面补全：Wait 实现、jitter、bulkhead 查询、rate capacity。
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
 use resiliencx::{
     apply_deterministic_jitter, apply_seeded_jitter, call_with_retry_budget_async,
     call_with_retry_budget_async_safe, call_with_retry_budget_safe, retry_delay_ms,
@@ -30,10 +25,7 @@ fn wait_impls_and_delay_helpers() {
     let exp = RetryConfig {
         max_attempts: 5,
         base_delay_ms: 10,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 100,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 100 },
         jitter_bps: 0,
     };
     assert_eq!(retry_delay_ms(&exp, 3), 40);
@@ -58,10 +50,7 @@ fn bulkhead_and_rate_queries() {
     assert_eq!(lim.available(), 3);
     lim.try_acquire(2).unwrap();
     assert_eq!(lim.available(), 1);
-    assert_eq!(
-        lim.try_acquire(5).unwrap_err().kind(),
-        ErrorKind::Unavailable
-    );
+    assert_eq!(lim.try_acquire(5).unwrap_err().kind(), ErrorKind::Unavailable);
 }
 
 #[test]
@@ -76,14 +65,8 @@ fn circuit_config_accessor_and_noop_instr() {
     assert_eq!(cb.state(), CircuitState::Closed);
     let instr = NoopInstrumentation;
     let _ = format!("{instr:?}");
-    cb.call(&instr, "op", || {
-        Err::<(), _>(ResiliencxError::transient("x"))
-    })
-    .unwrap_err();
-    cb.call(&instr, "op", || {
-        Err::<(), _>(ResiliencxError::transient("x"))
-    })
-    .unwrap_err();
+    cb.call(&instr, "op", || Err::<(), _>(ResiliencxError::transient("x"))).unwrap_err();
+    cb.call(&instr, "op", || Err::<(), _>(ResiliencxError::transient("x"))).unwrap_err();
     assert_eq!(cb.state(), CircuitState::Open);
 
     let rcfg = RetryConfig::fixed(1, 0);
@@ -101,10 +84,7 @@ fn caller_seed_can_decorrelate_jitter() {
         jitter_bps: 5_000,
     };
 
-    assert_ne!(
-        retry_delay_ms_with_seed(&cfg, 1, 7),
-        retry_delay_ms_with_seed(&cfg, 1, 8)
-    );
+    assert_ne!(retry_delay_ms_with_seed(&cfg, 1, 7), retry_delay_ms_with_seed(&cfg, 1, 8));
     assert_ne!(apply_seeded_jitter(1_000, 5_000, 1, 7), 0);
 
     let wait = RecordingWait::new();
@@ -118,13 +98,8 @@ fn caller_seed_can_decorrelate_jitter() {
         }
     };
     retry_fn_safe(
-        RetryContext::new(
-            &cfg,
-            RetrySafety::ReadOnly,
-            &NoopInstrumentation,
-            "seeded.read",
-        )
-        .with_jitter_seed(7),
+        RetryContext::new(&cfg, RetrySafety::ReadOnly, &NoopInstrumentation, "seeded.read")
+            .with_jitter_seed(7),
         &wait,
         &mut operation,
     )

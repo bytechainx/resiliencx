@@ -1,11 +1,6 @@
 //! 库外消费者视角：公开 API 可引用。
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
 use resiliencx::{
     retry_downcast, retry_fn, retry_fn_with_wait, retry_ok, Backoff, Bulkhead, BulkheadConfig,
     CircuitBreaker, CircuitConfig, CircuitState, Instrumentation, NoopInstrumentation,
@@ -34,11 +29,7 @@ impl Instrumentation for CountingInstr {
 
 #[test]
 fn consumer_retry_fn_drives_shipped_surface() {
-    let instr = CountingInstr {
-        n: Mutex::new(0),
-        open: Mutex::new(0),
-        close: Mutex::new(0),
-    };
+    let instr = CountingInstr { n: Mutex::new(0), open: Mutex::new(0), close: Mutex::new(0) };
     let cfg = RetryConfig::fixed(3, 0);
     let hits = Arc::new(Mutex::new(0u32));
     let h = Arc::clone(&hits);
@@ -76,20 +67,14 @@ fn consumer_default_config() {
 
 #[test]
 fn consumer_circuit_and_rate_limit_surface() {
-    let instr = CountingInstr {
-        n: Mutex::new(0),
-        open: Mutex::new(0),
-        close: Mutex::new(0),
-    };
+    let instr = CountingInstr { n: Mutex::new(0), open: Mutex::new(0), close: Mutex::new(0) };
     let mut cb = CircuitBreaker::new(CircuitConfig {
         failure_threshold: 1,
         success_threshold: 1,
         open_to_half_open_after_rejects: 1,
     })
     .expect("cb");
-    let _ = cb.call(&instr, "c", || {
-        Err::<(), _>(ResiliencxError::transient("trip"))
-    });
+    let _ = cb.call(&instr, "c", || Err::<(), _>(ResiliencxError::transient("trip")));
     assert_eq!(cb.state(), CircuitState::Open);
     assert_eq!(*instr.open.lock().expect("o"), 1);
     // open reject → half-open
@@ -101,10 +86,7 @@ fn consumer_circuit_and_rate_limit_surface() {
 
     let mut lim = RateLimiter::new(RateLimitConfig { capacity: 1 }).expect("lim");
     lim.try_acquire(1).expect("tok");
-    assert_eq!(
-        lim.try_acquire(1).expect_err("rl").kind(),
-        ErrorKind::Unavailable
-    );
+    assert_eq!(lim.try_acquire(1).expect_err("rl").kind(), ErrorKind::Unavailable);
     lim.refill(1);
     lim.try_acquire(1).expect("after refill");
 }
@@ -113,28 +95,18 @@ fn consumer_circuit_and_rate_limit_surface() {
 fn consumer_bulkhead_surface() {
     let b = Arc::new(Bulkhead::new(BulkheadConfig { max_concurrent: 1 }).expect("bh"));
     let p = b.try_enter().expect("enter");
-    assert_eq!(
-        b.call(|| Ok(())).expect_err("full").kind(),
-        ErrorKind::Unavailable
-    );
+    assert_eq!(b.call(|| Ok(())).expect_err("full").kind(), ErrorKind::Unavailable);
     drop(p);
     assert_eq!(b.call(|| Ok(7)).expect("ok"), 7);
 }
 
 #[test]
 fn consumer_backoff_with_recording_wait() {
-    let instr = CountingInstr {
-        n: Mutex::new(0),
-        open: Mutex::new(0),
-        close: Mutex::new(0),
-    };
+    let instr = CountingInstr { n: Mutex::new(0), open: Mutex::new(0), close: Mutex::new(0) };
     let cfg = RetryConfig {
         max_attempts: 3,
         base_delay_ms: 4,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 100,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 100 },
         jitter_bps: 0,
     };
     let wait = RecordingWait::new();

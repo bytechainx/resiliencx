@@ -1,11 +1,6 @@
 //! async 重试合同：驱动 shipped [`retry_async`] + [`AsyncWait`]。
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    clippy::unreachable
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unreachable)]
 use resiliencx::{
     budget_exhausted_error, retry_async, retry_async_safe, retry_async_with_budget, retry_downcast,
     retry_ok, AsyncWait, Backoff, Instrumentation, NoWait, NoopInstrumentation, RecordingWait,
@@ -71,26 +66,21 @@ async fn retry_async_non_retryable_stops_immediately() {
     let cfg = RetryConfig::fixed(5, 10);
     let instr = NoopInstrumentation;
     let wait = RecordingWait::new();
-    let err = retry_async(&cfg, &instr, "op", &wait, || async {
-        Err(ResiliencxError::invalid("nope"))
-    })
-    .await
-    .expect_err("invalid");
+    let err =
+        retry_async(&cfg, &instr, "op", &wait, || async { Err(ResiliencxError::invalid("nope")) })
+            .await
+            .expect_err("invalid");
     assert_eq!(err.kind(), ErrorKind::Invalid);
     assert_eq!(wait.delays(), Vec::<u64>::new());
 }
 
 #[tokio::test]
 async fn retry_async_zero_attempts_invalid() {
-    let cfg = RetryConfig {
-        max_attempts: 0,
-        ..RetryConfig::default()
-    };
-    let err = retry_async(&cfg, &NoopInstrumentation, "op", &NoWait, || async {
-        Ok(retry_ok(1u8))
-    })
-    .await
-    .expect_err("zero");
+    let cfg = RetryConfig { max_attempts: 0, ..RetryConfig::default() };
+    let err =
+        retry_async(&cfg, &NoopInstrumentation, "op", &NoWait, || async { Ok(retry_ok(1u8)) })
+            .await
+            .expect_err("zero");
     assert_eq!(err.kind(), ErrorKind::Invalid);
 }
 
@@ -105,22 +95,16 @@ async fn retry_async_tokio_sleep_wait_short_delay() {
         jitter_bps: 0,
     };
     let mut n = 0u32;
-    let boxed = retry_async(
-        &cfg,
-        &NoopInstrumentation,
-        "tokio.op",
-        &TokioSleepWait,
-        || {
-            n += 1;
-            let attempt = n;
-            async move {
-                if attempt == 1 {
-                    return Err(ResiliencxError::transient("once"));
-                }
-                Ok(retry_ok(attempt))
+    let boxed = retry_async(&cfg, &NoopInstrumentation, "tokio.op", &TokioSleepWait, || {
+        n += 1;
+        let attempt = n;
+        async move {
+            if attempt == 1 {
+                return Err(ResiliencxError::transient("once"));
             }
-        },
-    )
+            Ok(retry_ok(attempt))
+        }
+    })
     .await
     .expect("ok");
     assert_eq!(retry_downcast::<u32>(boxed).unwrap(), 2);
@@ -168,12 +152,7 @@ async fn safe_async_retry_rejects_unsafe_side_effect_before_polling_operation() 
     let mut calls = 0u32;
 
     let err = retry_async_safe(
-        RetryContext::new(
-            &cfg,
-            RetrySafety::UnsafeSideEffect,
-            &NoopInstrumentation,
-            "payment",
-        ),
+        RetryContext::new(&cfg, RetrySafety::UnsafeSideEffect, &NoopInstrumentation, "payment"),
         &NoWait,
         || {
             calls += 1;
@@ -195,12 +174,7 @@ async fn whole_retry_deadline_maps_to_deadline_exceeded() {
 
     let cfg = RetryConfig::fixed(3, 0);
     let err = retry_async_with_deadline(
-        RetryContext::new(
-            &cfg,
-            RetrySafety::ReadOnly,
-            &NoopInstrumentation,
-            "slow.read",
-        ),
+        RetryContext::new(&cfg, RetrySafety::ReadOnly, &NoopInstrumentation, "slow.read"),
         &NoWait,
         Duration::from_millis(1),
         std::future::pending,
