@@ -70,10 +70,7 @@ impl RetryBudget {
     /// 构造满额预算。
     #[must_use]
     pub fn new(capacity: u32) -> Self {
-        Self {
-            remaining: Arc::new(Mutex::new(capacity)),
-            capacity,
-        }
+        Self { remaining: Arc::new(Mutex::new(capacity)), capacity }
     }
 
     /// 容量。
@@ -85,10 +82,7 @@ impl RetryBudget {
     /// 剩余令牌。
     #[must_use]
     pub fn remaining(&self) -> u32 {
-        *self
-            .remaining
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        *self.remaining.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// 是否已耗尽。
@@ -99,10 +93,7 @@ impl RetryBudget {
 
     /// 尝试消耗 1 个令牌；成功 `true`，耗尽 `false`。
     pub fn try_consume(&self) -> bool {
-        let mut g = self
-            .remaining
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut g = self.remaining.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if *g == 0 {
             return false;
         }
@@ -113,10 +104,7 @@ impl RetryBudget {
     /// 原子预留一个 retry 令牌；预留未提交即 drop 时自动退还。
     pub(crate) fn reserve(&self) -> Option<RetryBudgetReservation<'_>> {
         if self.try_consume() {
-            Some(RetryBudgetReservation {
-                budget: self,
-                is_committed: false,
-            })
+            Some(RetryBudgetReservation { budget: self, is_committed: false })
         } else {
             None
         }
@@ -124,10 +112,7 @@ impl RetryBudget {
 
     /// 退还 1 个令牌（不超过 capacity）。
     pub fn refund(&self) {
-        let mut g = self
-            .remaining
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut g = self.remaining.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if *g >= self.capacity {
             return;
         }
@@ -136,10 +121,7 @@ impl RetryBudget {
 
     /// 重置为满额。
     pub fn reset(&self) {
-        let mut g = self
-            .remaining
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut g = self.remaining.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         *g = self.capacity;
     }
 }
@@ -297,17 +279,11 @@ mod tests {
         }
 
         fn record_circuit_open(&self, op: &str) {
-            self.opens
-                .lock()
-                .expect("记录熔断开启事件")
-                .push(op.to_owned());
+            self.opens.lock().expect("记录熔断开启事件").push(op.to_owned());
         }
 
         fn record_circuit_close(&self, op: &str) {
-            self.closes
-                .lock()
-                .expect("记录熔断关闭事件")
-                .push(op.to_owned());
+            self.closes.lock().expect("记录熔断关闭事件").push(op.to_owned());
         }
     }
 
@@ -341,10 +317,7 @@ mod tests {
         })
         .unwrap_err();
         assert!(n >= 2);
-        assert!(matches!(
-            err.kind(),
-            ErrorKind::Unavailable | ErrorKind::Transient
-        ));
+        assert!(matches!(err.kind(), ErrorKind::Unavailable | ErrorKind::Transient));
 
         // 预算充足、尝试次数用尽 → 走循环结束后的 last_err 返回
         let b2 = RetryBudget::new(10);
@@ -404,10 +377,7 @@ mod tests {
         assert_eq!(*attempts.retries.lock().expect("读取重试事件"), vec![1]);
         attempts.record_circuit_open("circuit-a");
         attempts.record_circuit_close("circuit-a");
-        assert_eq!(
-            *attempts.opens.lock().expect("读取熔断开启事件"),
-            vec!["circuit-a".to_owned()]
-        );
+        assert_eq!(*attempts.opens.lock().expect("读取熔断开启事件"), vec!["circuit-a".to_owned()]);
         assert_eq!(
             *attempts.closes.lock().expect("读取熔断关闭事件"),
             vec!["circuit-a".to_owned()]
@@ -425,11 +395,7 @@ mod tests {
         budget.reserve().expect("再次预留").commit();
         assert_eq!(budget.remaining(), 0);
         assert!(budget.reserve().is_none());
-        assert_eq!(
-            budget.remaining(),
-            0,
-            "失败的预留不得凭空 refund 未消费令牌"
-        );
+        assert_eq!(budget.remaining(), 0, "失败的预留不得凭空 refund 未消费令牌");
     }
 
     #[test]
@@ -599,11 +565,7 @@ mod tests {
         .expect_err("预算耗尽必须返回标准错误");
         assert_eq!(err.to_string(), budget_exhausted_error().to_string());
         assert_eq!(empty_calls, 1);
-        assert!(empty_attempts
-            .retries
-            .lock()
-            .expect("读取重试事件")
-            .is_empty());
+        assert!(empty_attempts.retries.lock().expect("读取重试事件").is_empty());
 
         let budget = RetryBudget::new(2);
         let attempts = RetryAttempts::default();

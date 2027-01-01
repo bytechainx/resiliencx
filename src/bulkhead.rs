@@ -49,14 +49,9 @@ impl Bulkhead {
     /// 当 `config.max_concurrent == 0` 时返回 [`ResiliencxError::invalid`]。
     pub fn new(config: BulkheadConfig) -> ResiliencxResult<Self> {
         if config.max_concurrent == 0 {
-            return Err(ResiliencxError::invalid(
-                "舱壁 max_concurrent 必须大于或等于 1",
-            ));
+            return Err(ResiliencxError::invalid("舱壁 max_concurrent 必须大于或等于 1"));
         }
-        Ok(Self {
-            max_concurrent: config.max_concurrent,
-            state: Mutex::new(0),
-        })
+        Ok(Self { max_concurrent: config.max_concurrent, state: Mutex::new(0) })
     }
 
     /// 最大并发。
@@ -83,9 +78,7 @@ impl Bulkhead {
         }
         *g = g.saturating_add(1);
         drop(g);
-        Ok(BulkheadPermit {
-            owner: Arc::clone(self),
-        })
+        Ok(BulkheadPermit { owner: Arc::clone(self) })
     }
 
     /// 在舱壁保护下执行 `f`（获取许可 → 调用 → 归还）。
@@ -153,9 +146,7 @@ mod tests {
     #[test]
     fn permit_drop_on_err_path() {
         let b = Arc::new(Bulkhead::new(BulkheadConfig { max_concurrent: 1 }).expect("bh"));
-        let err = b
-            .call(|| Err::<(), _>(ResiliencxError::invalid("boom")))
-            .expect_err("e");
+        let err = b.call(|| Err::<(), _>(ResiliencxError::invalid("boom"))).expect_err("e");
         assert_eq!(err.kind(), ErrorKind::Invalid);
         assert_eq!(b.in_flight(), 0);
         b.try_enter().expect("slot free");

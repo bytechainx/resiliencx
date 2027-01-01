@@ -38,11 +38,7 @@ pub struct CircuitConfig {
 
 impl Default for CircuitConfig {
     fn default() -> Self {
-        Self {
-            failure_threshold: 5,
-            success_threshold: 2,
-            open_to_half_open_after_rejects: 3,
-        }
+        Self { failure_threshold: 5, success_threshold: 2, open_to_half_open_after_rejects: 3 }
     }
 }
 
@@ -233,9 +229,7 @@ mod tests {
         let instr = NoopInstrumentation;
         assert_eq!(cb.state(), CircuitState::Closed);
         assert_eq!(cb.config().failure_threshold, 2);
-        let v = cb
-            .call(&instr, "op", || Ok::<_, ResiliencxError>(7))
-            .expect("ok");
+        let v = cb.call(&instr, "op", || Ok::<_, ResiliencxError>(7)).expect("ok");
         assert_eq!(v, 7);
         assert_eq!(cb.state(), CircuitState::Closed);
     }
@@ -243,17 +237,10 @@ mod tests {
     #[test]
     fn trips_open_after_failure_threshold() {
         let mut cb = CircuitBreaker::new(cfg()).expect("cb");
-        let instr = CountingInstr {
-            open: Mutex::new(0),
-            close: Mutex::new(0),
-        };
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("1"))
-        });
+        let instr = CountingInstr { open: Mutex::new(0), close: Mutex::new(0) };
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("1")));
         assert_eq!(cb.state(), CircuitState::Closed);
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("2"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("2")));
         assert_eq!(cb.state(), CircuitState::Open);
         assert_eq!(*instr.open.lock().expect("o"), 1);
     }
@@ -261,17 +248,10 @@ mod tests {
     #[test]
     fn open_rejects_then_half_open_then_close() {
         let mut cb = CircuitBreaker::new(cfg()).expect("cb");
-        let instr = CountingInstr {
-            open: Mutex::new(0),
-            close: Mutex::new(0),
-        };
+        let instr = CountingInstr { open: Mutex::new(0), close: Mutex::new(0) };
         // trip（使用 transient 错误触发跳闸）
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("a"))
-        });
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("b"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("a")));
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("b")));
         assert_eq!(cb.state(), CircuitState::Open);
 
         // first reject stays Open; second reject transitions to HalfOpen after returning
@@ -293,24 +273,15 @@ mod tests {
     #[test]
     fn half_open_failure_reopens() {
         let mut cb = CircuitBreaker::new(cfg()).expect("cb");
-        let instr = CountingInstr {
-            open: Mutex::new(0),
-            close: Mutex::new(0),
-        };
+        let instr = CountingInstr { open: Mutex::new(0), close: Mutex::new(0) };
         // 使用 transient 错误触发跳闸
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("a"))
-        });
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("b"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("a")));
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("b")));
         let _ = cb.call(&instr, "x", || Ok(()));
         let _ = cb.call(&instr, "x", || Ok(()));
         assert_eq!(cb.state(), CircuitState::HalfOpen);
         let opens_before = *instr.open.lock().expect("o");
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("boom"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("boom")));
         assert_eq!(cb.state(), CircuitState::Open);
         assert_eq!(*instr.open.lock().expect("o"), opens_before + 1);
     }
@@ -321,10 +292,7 @@ mod tests {
         assert_eq!(cb.state(), CircuitState::Closed);
         assert_eq!(cb.config().failure_threshold, 5);
         // 覆盖 CountingInstr::record_retry 空实现（本模块 mock 完整 Instrumentation）
-        let instr = CountingInstr {
-            open: Mutex::new(0),
-            close: Mutex::new(0),
-        };
+        let instr = CountingInstr { open: Mutex::new(0), close: Mutex::new(0) };
         instr.record_retry("probe", 1);
     }
 
@@ -336,14 +304,8 @@ mod tests {
         let mut cb = CircuitBreaker::new(cfg()).expect("cb");
         let instr = NoopInstrumentation;
         for _ in 0..(cfg().failure_threshold + 5) {
-            let _ = cb.call(&instr, "x", || {
-                Err::<(), _>(ResiliencxError::invalid("永久错误"))
-            });
-            assert_eq!(
-                cb.state(),
-                CircuitState::Closed,
-                "永久错误不应改变断路器状态"
-            );
+            let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::invalid("永久错误")));
+            assert_eq!(cb.state(), CircuitState::Closed, "永久错误不应改变断路器状态");
         }
     }
 
@@ -354,14 +316,10 @@ mod tests {
         let instr = NoopInstrumentation;
         let thresh = cfg().failure_threshold;
         for _ in 0..thresh - 1 {
-            let _ = cb.call(&instr, "x", || {
-                Err::<(), _>(ResiliencxError::transient("临时"))
-            });
+            let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("临时")));
             assert_eq!(cb.state(), CircuitState::Closed);
         }
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("最后一次"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("最后一次")));
         assert_eq!(cb.state(), CircuitState::Open);
     }
 
@@ -371,24 +329,16 @@ mod tests {
         let mut cb = CircuitBreaker::new(cfg()).expect("cb");
         let instr = NoopInstrumentation;
         // 永久错误：不计入
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::invalid("永久"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::invalid("永久")));
         assert_eq!(cb.state(), CircuitState::Closed);
         // 临时错误 1
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("t1"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("t1")));
         assert_eq!(cb.state(), CircuitState::Closed);
         // 永久错误：不计入，不应重置 transient 计数
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::invalid("永久2"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::invalid("永久2")));
         assert_eq!(cb.state(), CircuitState::Closed);
         // 临时错误 2 → 达到阈值
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::transient("t2"))
-        });
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("t2")));
         assert_eq!(cb.state(), CircuitState::Open);
     }
 
@@ -399,9 +349,7 @@ mod tests {
         let instr = NoopInstrumentation;
         // 先通过 transient 错误进入 Open
         for _ in 0..cfg().failure_threshold {
-            let _ = cb.call(&instr, "x", || {
-                Err::<(), _>(ResiliencxError::transient("t"))
-            });
+            let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::transient("t")));
         }
         assert_eq!(cb.state(), CircuitState::Open);
         // 拒绝达阈值 → HalfOpen
@@ -410,14 +358,8 @@ mod tests {
         }
         assert_eq!(cb.state(), CircuitState::HalfOpen);
         // HalfOpen 下收到永久错误：不重新打开
-        let _ = cb.call(&instr, "x", || {
-            Err::<(), _>(ResiliencxError::invalid("永久"))
-        });
-        assert_eq!(
-            cb.state(),
-            CircuitState::HalfOpen,
-            "永久错误在 HalfOpen 下不应导致重新跳闸"
-        );
+        let _ = cb.call(&instr, "x", || Err::<(), _>(ResiliencxError::invalid("永久")));
+        assert_eq!(cb.state(), CircuitState::HalfOpen, "永久错误在 HalfOpen 下不应导致重新跳闸");
         // 后续成功仍可闭合
         for _ in 0..cfg().success_threshold {
             cb.call(&instr, "x", || Ok(())).expect("成功");

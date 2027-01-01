@@ -34,10 +34,7 @@ struct CountingSink {
 
 impl Instrumentation for CountingSink {
     fn record_retry(&self, op: &str, attempt: u32) {
-        self.retries
-            .lock()
-            .expect("记录重试")
-            .push((op.to_owned(), attempt));
+        self.retries.lock().expect("记录重试").push((op.to_owned(), attempt));
     }
 
     fn record_circuit_open(&self, _op: &str) {}
@@ -53,13 +50,9 @@ fn zero_max_attempts_fails_closed() {
         calls += 1;
         Ok::<RetryValue, ResiliencxError>(retry_ok(()))
     };
-    let error = retry_fn(
-        &RetryConfig::fixed(0, 0),
-        &NoopInstrumentation,
-        "aidd.zero",
-        &mut operation,
-    )
-    .expect_err("零次尝试必须拒绝");
+    let error =
+        retry_fn(&RetryConfig::fixed(0, 0), &NoopInstrumentation, "aidd.zero", &mut operation)
+            .expect_err("零次尝试必须拒绝");
     assert_eq!(error.kind(), ErrorKind::Invalid);
     assert_eq!(calls, 0);
 }
@@ -130,15 +123,11 @@ fn bulkhead_contended_slot_all_rejected() {
     let mut workers = Vec::new();
     for _ in 0..3 {
         let shared = Arc::clone(&bulkhead);
-        workers.push(std::thread::spawn(move || {
-            shared.try_enter().expect_err("满载应拒绝").kind()
-        }));
+        workers
+            .push(std::thread::spawn(move || shared.try_enter().expect_err("满载应拒绝").kind()));
     }
     for worker in workers {
-        assert_eq!(
-            worker.join().expect("工作线程不应 panic"),
-            ErrorKind::Unavailable
-        );
+        assert_eq!(worker.join().expect("工作线程不应 panic"), ErrorKind::Unavailable);
     }
 
     drop(held);
@@ -151,17 +140,10 @@ fn exponential_backoff_saturates_at_extreme_attempt() {
     let config = RetryConfig {
         max_attempts: 5,
         base_delay_ms: 10,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 40,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 40 },
         jitter_bps: 0,
     };
-    assert_eq!(
-        retry_delay_ms(&config, u32::MAX),
-        40,
-        "须封顶于 max_delay_ms"
-    );
+    assert_eq!(retry_delay_ms(&config, u32::MAX), 40, "须封顶于 max_delay_ms");
 }
 
 /// 边界：非 ASCII 与超长 op 透传到观测实现，不 panic、不丢计数。

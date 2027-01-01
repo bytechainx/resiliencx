@@ -54,26 +54,15 @@ fn assert_capability_standard() {
     };
     let _ = retry_fn(&RetryConfig::fixed(3, 0), &log, "cap.retry", &mut operation);
     assert_eq!(calls, 3, "重试次数须有限且等于 max_attempts");
-    assert_eq!(
-        *log.attempts.lock().expect("读取"),
-        vec![1, 2],
-        "仅可重试错误触发退避"
-    );
+    assert_eq!(*log.attempts.lock().expect("读取"), vec![1, 2], "仅可重试错误触发退避");
 
     let exponential = RetryConfig {
         max_attempts: 3,
         base_delay_ms: 5,
-        backoff: Backoff::Exponential {
-            factor: 2,
-            max_delay_ms: 100,
-        },
+        backoff: Backoff::Exponential { factor: 2, max_delay_ms: 100 },
         jitter_bps: 0,
     };
-    assert_eq!(
-        retry_delay_ms(&exponential, 2),
-        10,
-        "指数退避按 factor 放大"
-    );
+    assert_eq!(retry_delay_ms(&exponential, 2), 10, "指数退避按 factor 放大");
 
     // Retry Budget：共享令牌限制重试次数。
     let budget = RetryBudget::new(1);
@@ -87,28 +76,18 @@ fn assert_capability_standard() {
         open_to_half_open_after_rejects: 1,
     })
     .expect("合法阈值");
-    let _ = breaker.call(&NoopInstrumentation, "cap.cb", || {
-        Err::<(), _>(ResiliencxError::transient("trip"))
-    });
+    let _ = breaker
+        .call(&NoopInstrumentation, "cap.cb", || Err::<(), _>(ResiliencxError::transient("trip")));
     assert_eq!(breaker.state(), CircuitState::Open);
     let _ = breaker.call(&NoopInstrumentation, "cap.cb", || Ok(()));
-    assert_eq!(
-        breaker.state(),
-        CircuitState::HalfOpen,
-        "按拒绝次数推进 HalfOpen"
-    );
-    breaker
-        .call(&NoopInstrumentation, "cap.cb", || Ok(()))
-        .expect("闭合");
+    assert_eq!(breaker.state(), CircuitState::HalfOpen, "按拒绝次数推进 HalfOpen");
+    breaker.call(&NoopInstrumentation, "cap.cb", || Ok(())).expect("闭合");
     assert_eq!(breaker.state(), CircuitState::Closed);
 
     // Rate Limiter：本地令牌桶，资源不足立即拒绝。
     let mut limiter = RateLimiter::new(RateLimitConfig { capacity: 1 }).expect("合法容量");
     limiter.try_acquire(1).expect("取得令牌");
-    assert_eq!(
-        limiter.try_acquire(1).expect_err("不足").kind(),
-        ErrorKind::Unavailable
-    );
+    assert_eq!(limiter.try_acquire(1).expect_err("不足").kind(), ErrorKind::Unavailable);
 
     // Bulkhead：本地并发计数 + RAII 许可。
     let bulkhead = Arc::new(Bulkhead::new(BulkheadConfig { max_concurrent: 1 }).expect("合法并发"));
@@ -122,19 +101,11 @@ fn assert_capability_standard() {
 #[test]
 fn assert_safety_and_cancellation_standard() {
     // ReadOnly / Idempotent 允许多次尝试。
-    assert!(RetrySafety::ReadOnly
-        .validate(&RetryConfig::fixed(3, 0))
-        .is_ok());
-    assert!(RetrySafety::Idempotent
-        .validate(&RetryConfig::fixed(3, 0))
-        .is_ok());
+    assert!(RetrySafety::ReadOnly.validate(&RetryConfig::fixed(3, 0)).is_ok());
+    assert!(RetrySafety::Idempotent.validate(&RetryConfig::fixed(3, 0)).is_ok());
     // UnsafeSideEffect 仅允许 max_attempts == 1。
-    assert!(RetrySafety::UnsafeSideEffect
-        .validate(&RetryConfig::fixed(1, 0))
-        .is_ok());
-    assert!(RetrySafety::UnsafeSideEffect
-        .validate(&RetryConfig::fixed(2, 0))
-        .is_err());
+    assert!(RetrySafety::UnsafeSideEffect.validate(&RetryConfig::fixed(1, 0)).is_ok());
+    assert!(RetrySafety::UnsafeSideEffect.validate(&RetryConfig::fixed(2, 0)).is_err());
 
     // 生产安全入口在首次闭包执行前拒绝不安全的多次尝试。
     let mut calls = 0u32;
@@ -178,11 +149,7 @@ async fn assert_async_budget_reserve_before_backoff() {
     .expect_err("预算耗尽");
     assert_eq!(error.kind(), ErrorKind::Unavailable);
     assert_eq!(calls, 2, "一个重试令牌 → 两次尝试后立即返回");
-    assert_eq!(
-        *log.attempts.lock().expect("读取"),
-        vec![1],
-        "commit 后记录刚失败的 attempt"
-    );
+    assert_eq!(*log.attempts.lock().expect("读取"), vec![1], "commit 后记录刚失败的 attempt");
     assert!(budget.is_exhausted(), "令牌不得泄漏");
 }
 
@@ -212,13 +179,8 @@ fn assert_observation_standard() {
         Err::<RetryValue, _>(ResiliencxError::transient("暂时失败"))
     };
     let error = retry_fn_safe(
-        RetryContext::new(
-            &RetryConfig::fixed(5, 0),
-            RetrySafety::ReadOnly,
-            &log2,
-            "obs.budget",
-        )
-        .with_budget(&budget),
+        RetryContext::new(&RetryConfig::fixed(5, 0), RetrySafety::ReadOnly, &log2, "obs.budget")
+            .with_budget(&budget),
         &NoWait,
         &mut operation2,
     )
@@ -239,20 +201,14 @@ fn assert_jitter_standard() {
         backoff: Backoff::Constant,
         jitter_bps: 5_000,
     };
-    assert_eq!(
-        retry_delay_ms(&seeded, 1),
-        apply_deterministic_jitter(1_000, 5_000, 1)
-    );
+    assert_eq!(retry_delay_ms(&seeded, 1), apply_deterministic_jitter(1_000, 5_000, 1));
     assert_eq!(
         apply_deterministic_jitter(1_000, 5_000, 1),
         apply_deterministic_jitter(1_000, 5_000, 1),
         "同 attempt 同结果"
     );
     // caller seed 去相关。
-    assert_ne!(
-        apply_seeded_jitter(1_000, 5_000, 1, 1),
-        apply_seeded_jitter(1_000, 5_000, 1, 2)
-    );
+    assert_ne!(apply_seeded_jitter(1_000, 5_000, 1, 1), apply_seeded_jitter(1_000, 5_000, 1, 2));
 
     // RetryContext::with_jitter_seed 接入 safe 退避的实际计算。
     let wait = RecordingWait::new();
@@ -266,13 +222,8 @@ fn assert_jitter_standard() {
         }
     };
     retry_fn_safe(
-        RetryContext::new(
-            &seeded,
-            RetrySafety::ReadOnly,
-            &NoopInstrumentation,
-            "jitter.seed",
-        )
-        .with_jitter_seed(9),
+        RetryContext::new(&seeded, RetrySafety::ReadOnly, &NoopInstrumentation, "jitter.seed")
+            .with_jitter_seed(9),
         &wait,
         &mut operation,
     )
@@ -285,17 +236,11 @@ fn assert_jitter_standard() {
 fn assert_local_fail_fast_boundary() {
     let mut limiter = RateLimiter::new(RateLimitConfig { capacity: 1 }).expect("合法容量");
     limiter.try_acquire(1).expect("取得令牌");
-    assert_eq!(
-        limiter.try_acquire(1).expect_err("立即拒绝").kind(),
-        ErrorKind::Unavailable
-    );
+    assert_eq!(limiter.try_acquire(1).expect_err("立即拒绝").kind(), ErrorKind::Unavailable);
 
     let bulkhead = Arc::new(Bulkhead::new(BulkheadConfig { max_concurrent: 1 }).expect("合法并发"));
     let permit = bulkhead.try_enter().expect("进入");
-    assert_eq!(
-        bulkhead.try_enter().expect_err("立即拒绝").kind(),
-        ErrorKind::Unavailable
-    );
+    assert_eq!(bulkhead.try_enter().expect_err("立即拒绝").kind(), ErrorKind::Unavailable);
     drop(permit);
 
     let mut breaker = CircuitBreaker::new(CircuitConfig {
@@ -304,15 +249,12 @@ fn assert_local_fail_fast_boundary() {
         open_to_half_open_after_rejects: 10,
     })
     .expect("合法阈值");
-    let _ = breaker.call(&NoopInstrumentation, "s5.cb", || {
-        Err::<(), _>(ResiliencxError::transient("trip"))
-    });
+    let _ = breaker
+        .call(&NoopInstrumentation, "s5.cb", || Err::<(), _>(ResiliencxError::transient("trip")));
     assert_eq!(breaker.state(), CircuitState::Open);
     assert_eq!(
         breaker
-            .call(&NoopInstrumentation, "s5.cb", || Ok::<(), ResiliencxError>(
-                ()
-            ))
+            .call(&NoopInstrumentation, "s5.cb", || Ok::<(), ResiliencxError>(()))
             .expect_err("立即拒绝")
             .kind(),
         ErrorKind::Unavailable

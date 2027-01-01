@@ -71,15 +71,9 @@ fn main() {
     .expect("circuit");
     assert_eq!(cb.state(), CircuitState::Closed, "熔断器初始应为 Closed");
     let _ = cb
-        .call(&instr, "prod.circuit", || {
-            Err::<(), _>(ResiliencxError::transient("trip"))
-        })
+        .call(&instr, "prod.circuit", || Err::<(), _>(ResiliencxError::transient("trip")))
         .unwrap_err();
-    assert_eq!(
-        cb.state(),
-        CircuitState::Open,
-        "达到失败阈值后应跳闸为 Open"
-    );
+    assert_eq!(cb.state(), CircuitState::Open, "达到失败阈值后应跳闸为 Open");
 
     // rate_limit（令牌桶 acquire + refill）
     let mut lim = RateLimiter::new(RateLimitConfig { capacity: 2 }).expect("rate");

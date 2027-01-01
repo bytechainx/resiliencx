@@ -39,10 +39,7 @@ impl RateLimiter {
         if config.capacity == 0 {
             return Err(ResiliencxError::invalid("限流器 capacity 必须大于或等于 1"));
         }
-        Ok(Self {
-            capacity: config.capacity,
-            tokens: config.capacity,
-        })
+        Ok(Self { capacity: config.capacity, tokens: config.capacity })
     }
 
     /// 当前可用令牌。

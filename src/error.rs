@@ -151,12 +151,7 @@ impl ResiliencxError {
         context: impl Into<String>,
         retry_after: Option<std::time::Duration>,
     ) -> Self {
-        Self {
-            kind,
-            context: Cow::Owned(context.into()),
-            retry_after,
-            source: None,
-        }
+        Self { kind, context: Cow::Owned(context.into()), retry_after, source: None }
     }
 }
 
@@ -243,16 +238,10 @@ mod tests {
             (ResiliencxError::missing("m"), ErrorKind::Missing),
             (ResiliencxError::conflict("c"), ErrorKind::Conflict),
             (ResiliencxError::transient("t"), ErrorKind::Transient),
-            (
-                ResiliencxError::transient_after("t", Duration::from_secs(5)),
-                ErrorKind::Transient,
-            ),
+            (ResiliencxError::transient_after("t", Duration::from_secs(5)), ErrorKind::Transient),
             (ResiliencxError::unavailable("u"), ErrorKind::Unavailable),
             (ResiliencxError::cancelled("ca"), ErrorKind::Cancelled),
-            (
-                ResiliencxError::deadline_exceeded("d"),
-                ErrorKind::DeadlineExceeded,
-            ),
+            (ResiliencxError::deadline_exceeded("d"), ErrorKind::DeadlineExceeded),
             (ResiliencxError::invariant("inv"), ErrorKind::Invariant),
             (ResiliencxError::internal("int"), ErrorKind::Internal),
         ];
@@ -276,10 +265,7 @@ mod tests {
             ErrorKind::Internal,
         ];
         for kind in kinds {
-            assert!(
-                !ResiliencxError::new(kind, "x", None).is_retryable(),
-                "{kind:?} 不应可重试"
-            );
+            assert!(!ResiliencxError::new(kind, "x", None).is_retryable(), "{kind:?} 不应可重试");
         }
         assert!(ResiliencxError::transient("t").is_retryable());
         assert!(ResiliencxError::transient_after("t", Duration::from_secs(1)).is_retryable());
@@ -298,10 +284,7 @@ mod tests {
             ErrorKind::Internal,
         ];
         for kind in kinds {
-            assert!(
-                !ResiliencxError::new(kind, "x", None).is_bug(),
-                "{kind:?} 不应是 bug"
-            );
+            assert!(!ResiliencxError::new(kind, "x", None).is_bug(), "{kind:?} 不应是 bug");
         }
         assert!(ResiliencxError::invariant("inv").is_bug());
     }
@@ -309,10 +292,7 @@ mod tests {
     #[test]
     fn retry_after_is_only_carried_by_transient_after() {
         let delay = Duration::from_millis(250);
-        assert_eq!(
-            ResiliencxError::transient_after("t", delay).retry_after(),
-            Some(delay)
-        );
+        assert_eq!(ResiliencxError::transient_after("t", delay).retry_after(), Some(delay));
         assert_eq!(ResiliencxError::transient("t").retry_after(), None);
     }
 

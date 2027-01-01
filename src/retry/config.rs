@@ -75,14 +75,7 @@ impl<'a> RetryContext<'a> {
         instrumentation: &'a dyn Instrumentation,
         op: &'a str,
     ) -> Self {
-        Self {
-            config,
-            safety,
-            instrumentation,
-            op,
-            budget: None,
-            jitter_seed: 0,
-        }
+        Self { config, safety, instrumentation, op, budget: None, jitter_seed: 0 }
     }
 
     /// 注入可选重试预算。
@@ -115,12 +108,7 @@ impl std::fmt::Debug for RetryContext<'_> {
 
 impl Default for RetryConfig {
     fn default() -> Self {
-        Self {
-            max_attempts: 3,
-            base_delay_ms: 0,
-            backoff: Backoff::Constant,
-            jitter_bps: 0,
-        }
+        Self { max_attempts: 3, base_delay_ms: 0, backoff: Backoff::Constant, jitter_bps: 0 }
     }
 }
 
@@ -128,11 +116,6 @@ impl RetryConfig {
     /// 仅设置 attempts + 固定 base delay（兼容旧构造习惯）。
     #[must_use]
     pub const fn fixed(max_attempts: u32, base_delay_ms: u64) -> Self {
-        Self {
-            max_attempts,
-            base_delay_ms,
-            backoff: Backoff::Constant,
-            jitter_bps: 0,
-        }
+        Self { max_attempts, base_delay_ms, backoff: Backoff::Constant, jitter_bps: 0 }
     }
 }
